@@ -5,4 +5,5 @@ data class StudentDashboardResDto(
     val myApplications: Long,
     val passed: Long,
     val recommendedJobs: List<RecommendedJobResDto>,
+    val upcomingPrograms: List<UpcomingProgramResDto>,
 )
