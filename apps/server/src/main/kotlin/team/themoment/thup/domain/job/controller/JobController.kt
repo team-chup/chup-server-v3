@@ -48,10 +48,16 @@ class JobController(
 ) {
     @Operation(
         summary = "채용 공고 목록",
-        description = "모집중인 채용 공고 목록을 검색/필터/정렬하여 조회합니다. 공고별 모집 포지션 목록을 함께 반환합니다.",
+        description =
+            "모집중인 채용 공고 목록을 검색/필터/정렬하여 조회합니다. 공고별 모집 포지션 목록을 함께 반환합니다. " +
+                "모든 필터는 함께(AND) 적용됩니다. " +
+                "companyTypes는 여러 개를 보낼 수 있으며(예: companyTypes=MOU&companyTypes=FOREIGN) 그중 하나에 해당하면 포함합니다. " +
+                "source를 생략하면 전체, INTERNAL이면 교내 공고, EXTERNAL이면 외부 공고만 조회합니다. " +
+                "sort를 생략하면 MOU 기업 공고를 맨 위에 고정하고, deadline_asc를 보내면 고정 없이 마감일 오름차순으로 정렬합니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "조회 성공"),
+        ApiResponse(responseCode = "400", description = "지원하지 않는 정렬 옵션 또는 잘못된 필터 값"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
     )
     @GetMapping("/api/jobs")
@@ -60,7 +66,9 @@ class JobController(
         @RequestParam(required = false) position: String?,
         @RequestParam(required = false) employmentType: EmploymentType?,
         @RequestParam(required = false) sort: String?,
-    ): List<JobPostingSummaryResponse> = queryJobPostingsService.execute(q, position, employmentType, sort)
+        @RequestParam(required = false) companyTypes: List<CompanyType>?,
+        @RequestParam(required = false) source: JobPostingSource?,
+    ): List<JobPostingSummaryResponse> = queryJobPostingsService.execute(q, position, employmentType, sort, companyTypes, source)
 
     @Operation(
         summary = "채용 공고 상세",
