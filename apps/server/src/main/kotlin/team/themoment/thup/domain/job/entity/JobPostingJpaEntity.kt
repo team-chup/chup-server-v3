@@ -26,6 +26,9 @@ class JobPostingJpaEntity(
     var createdBy: UserJpaEntity,
     @Column(name = "company_name", nullable = false, length = 100)
     var companyName: String,
+    // 추천 공고 카드 등에 배지로 노출하는 기업 유형(MOU 등). 관리자 자유 입력이며 없으면 null
+    @Column(name = "company_type", length = 50)
+    var companyType: String? = null,
     @Column(name = "description", nullable = false, length = 2000)
     var description: String,
     @Enumerated(EnumType.STRING)
@@ -52,12 +55,14 @@ class JobPostingJpaEntity(
 
     fun update(
         companyName: String,
+        companyType: String?,
         description: String,
         employmentType: EmploymentType,
         recruitStart: LocalDate,
         recruitEnd: LocalDate,
     ) {
         this.companyName = companyName
+        this.companyType = companyType
         this.description = description
         this.employmentType = employmentType
         this.recruitStart = recruitStart

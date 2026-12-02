@@ -16,6 +16,7 @@ import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.job.util.AttachmentFileTypeResolver
+import team.themoment.thup.domain.job.util.CompanyTypeNormalizer
 import team.themoment.thup.global.storage.FileStorageService
 import java.time.LocalDate
 
@@ -31,6 +32,7 @@ class ModifyJobPostingService(
     fun execute(
         jobId: Long,
         companyName: String,
+        companyType: String?,
         description: String,
         employmentType: EmploymentType,
         recruitStart: LocalDate,
@@ -39,10 +41,11 @@ class ModifyJobPostingService(
         retainedAttachmentIds: List<Long>?,
         attachments: List<MultipartFile>?,
     ): JobPostingDetailResponse {
+        val normalizedCompanyType = CompanyTypeNormalizer.normalize(companyType)
         val jobPosting =
             jobPostingRepository.findByIdOrNull(jobId)
                 ?: throw ExpectedException("공고를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
-        jobPosting.update(companyName, description, employmentType, recruitStart, recruitEnd)
+        jobPosting.update(companyName, normalizedCompanyType, description, employmentType, recruitStart, recruitEnd)
 
         if (positionNames != null) {
             updatePositions(jobPosting, positionNames)

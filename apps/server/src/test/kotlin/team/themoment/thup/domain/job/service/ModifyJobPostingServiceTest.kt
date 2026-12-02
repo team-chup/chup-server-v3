@@ -56,9 +56,11 @@ class ModifyJobPostingServiceTest :
             positionNames: List<String>? = null,
             retainedAttachmentIds: List<Long>? = null,
             attachments: List<MockMultipartFile>? = null,
+            companyType: String? = null,
         ) = service.execute(
             10L,
             "더모먼트",
+            companyType,
             "설명",
             EmploymentType.FULL_TIME,
             LocalDate.now(),
@@ -78,6 +80,28 @@ class ModifyJobPostingServiceTest :
             every { attachmentRepository.save(any()) } answers { firstArg() }
             every { fileStorageService.store(any(), any()) } answers {
                 StoredFile("job-attachments/10/new.pdf", firstArg<MockMultipartFile>().originalFilename, 1L)
+            }
+        }
+
+        describe("기업 유형") {
+            it("앞뒤 공백을 제거해 저장한다") {
+                val response = modify(companyType = "  MOU ")
+
+                posting.companyType shouldBe "MOU"
+                response.companyType shouldBe "MOU"
+            }
+
+            it("빈 값으로 보내면 기업 유형을 지운다") {
+                modify(companyType = "MOU")
+                modify(companyType = "   ")
+
+                posting.companyType shouldBe null
+            }
+
+            it("50자를 넘으면 400을 반환한다") {
+                val exception = shouldThrow<ExpectedException> { modify(companyType = "가".repeat(51)) }
+
+                exception.statusCode shouldBe HttpStatus.BAD_REQUEST
             }
         }
 

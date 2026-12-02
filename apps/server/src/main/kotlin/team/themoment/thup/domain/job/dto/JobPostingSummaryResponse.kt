@@ -8,6 +8,7 @@ import java.time.LocalDate
 data class JobPostingSummaryResponse(
     val id: Long?,
     val companyName: String,
+    val companyType: String?,
     val employmentType: EmploymentType,
     val recruitEnd: LocalDate,
     val positions: List<PositionResponse>,
@@ -20,6 +21,7 @@ data class JobPostingSummaryResponse(
             JobPostingSummaryResponse(
                 id = jobPosting.id,
                 companyName = jobPosting.companyName,
+                companyType = jobPosting.companyType,
                 employmentType = jobPosting.employmentType,
                 recruitEnd = jobPosting.recruitEnd,
                 positions = positions.map(PositionResponse::from),

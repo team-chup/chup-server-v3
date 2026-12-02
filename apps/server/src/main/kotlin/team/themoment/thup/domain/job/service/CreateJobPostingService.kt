@@ -18,6 +18,7 @@ import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.job.util.AttachmentFileTypeResolver
+import team.themoment.thup.domain.job.util.CompanyTypeNormalizer
 import team.themoment.thup.domain.user.repository.UserRepository
 import team.themoment.thup.global.security.userId
 import team.themoment.thup.global.storage.FileStorageService
@@ -36,6 +37,7 @@ class CreateJobPostingService(
     fun execute(
         admin: OAuth2User,
         companyName: String,
+        companyType: String?,
         description: String,
         employmentType: EmploymentType,
         recruitStart: LocalDate,
@@ -43,6 +45,7 @@ class CreateJobPostingService(
         positionNames: List<String>,
         attachments: List<MultipartFile>?,
     ): JobPostingDetailResponse {
+        val normalizedCompanyType = CompanyTypeNormalizer.normalize(companyType)
         validateAttachments(attachments)
 
         val createdBy =
@@ -54,6 +57,7 @@ class CreateJobPostingService(
                 JobPostingJpaEntity(
                     createdBy = createdBy,
                     companyName = companyName,
+                    companyType = normalizedCompanyType,
                     description = description,
                     employmentType = employmentType,
                     recruitStart = recruitStart,

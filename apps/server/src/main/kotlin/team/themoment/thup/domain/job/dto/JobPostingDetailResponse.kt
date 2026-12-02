@@ -11,6 +11,7 @@ import java.time.LocalDateTime
 data class JobPostingDetailResponse(
     val id: Long?,
     val companyName: String,
+    val companyType: String?,
     val description: String,
     val employmentType: EmploymentType,
     val recruitStart: LocalDate,
@@ -38,6 +39,7 @@ data class JobPostingDetailResponse(
             JobPostingDetailResponse(
                 id = jobPosting.id,
                 companyName = jobPosting.companyName,
+                companyType = jobPosting.companyType,
                 description = jobPosting.description,
                 employmentType = jobPosting.employmentType,
                 recruitStart = jobPosting.recruitStart,
