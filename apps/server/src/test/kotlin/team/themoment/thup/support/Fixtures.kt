@@ -6,7 +6,10 @@ import org.springframework.security.oauth2.core.user.OAuth2User
 import org.springframework.test.util.ReflectionTestUtils
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
+import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
 import team.themoment.thup.domain.user.entity.UserJpaEntity
@@ -43,15 +46,21 @@ fun jobPosting(
     employmentType: EmploymentType = EmploymentType.FULL_TIME,
     recruitEnd: LocalDate = LocalDate.now().plusDays(7),
     status: JobPostingStatus = JobPostingStatus.RECRUITING,
+    companyType: CompanyType = CompanyType.GENERAL,
+    source: JobPostingSource = JobPostingSource.INTERNAL,
 ): JobPostingJpaEntity =
     JobPostingJpaEntity(
         createdBy = user(id = 99L, role = Role.ADMIN),
         companyName = companyName,
+        companyType = companyType,
         description = "설명",
         employmentType = employmentType,
         recruitStart = LocalDate.now().minusDays(7),
         recruitEnd = recruitEnd,
         status = status,
+        source = source,
+        sourcePlatform = if (source == JobPostingSource.EXTERNAL) ExternalPlatform.WANTED else null,
+        externalUrl = if (source == JobPostingSource.EXTERNAL) "https://www.wanted.co.kr/wd/1" else null,
     ).withId(id)
 
 fun program(

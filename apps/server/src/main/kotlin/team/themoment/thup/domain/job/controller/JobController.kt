@@ -20,7 +20,10 @@ import org.springframework.web.multipart.MultipartFile
 import team.themoment.thup.domain.job.dto.AdminJobPostingResponse
 import team.themoment.thup.domain.job.dto.JobPostingDetailResponse
 import team.themoment.thup.domain.job.dto.JobPostingSummaryResponse
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
+import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.service.CreateJobPostingService
 import team.themoment.thup.domain.job.service.ModifyJobPostingService
@@ -103,11 +106,13 @@ class JobController(
         summary = "공고 등록",
         description =
             "채용 공고와 포지션, 첨부파일(최대 5개, PDF/HWP/HWPX/이미지)을 등록합니다. " +
-                "companyType(기업 유형 배지, 예: MOU)은 선택이며 최대 50자입니다.",
+                "companyType을 생략하면 GENERAL로 등록합니다. source를 생략하면 교내 공고(INTERNAL)로 등록하며, " +
+                "외부 공고(EXTERNAL)는 sourcePlatform과 externalUrl(http(s), 최대 500자)이 필수입니다. " +
+                "교내 공고로 등록하면 sourcePlatform과 externalUrl은 저장하지 않습니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "등록 성공"),
-        ApiResponse(responseCode = "400", description = "필수값 누락, 기업 유형 50자 초과 또는 지원하지 않는 첨부파일 형식"),
+        ApiResponse(responseCode = "400", description = "필수값 누락, 외부 공고 플랫폼·원문 링크 누락 또는 지원하지 않는 첨부파일 형식"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         ApiResponse(responseCode = "403", description = "권한 없음"),
         ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음"),
@@ -117,13 +122,16 @@ class JobController(
     fun createJobPosting(
         @AuthenticationPrincipal admin: OAuth2User,
         @RequestParam companyName: String,
-        @RequestParam(required = false) companyType: String?,
+        @RequestParam(required = false) companyType: CompanyType?,
         @RequestParam description: String,
         @RequestParam employmentType: EmploymentType,
         @RequestParam recruitStart: LocalDate,
         @RequestParam recruitEnd: LocalDate,
         @RequestParam positionNames: List<String>,
         @RequestParam(required = false) attachments: List<MultipartFile>?,
+        @RequestParam(required = false) source: JobPostingSource?,
+        @RequestParam(required = false) sourcePlatform: ExternalPlatform?,
+        @RequestParam(required = false) externalUrl: String?,
     ): JobPostingDetailResponse =
         createJobPostingService.execute(
             admin,
@@ -135,12 +143,17 @@ class JobController(
             recruitEnd,
             positionNames,
             attachments,
+            source,
+            sourcePlatform,
+            externalUrl,
         )
 
     @Operation(
         summary = "공고 수정",
         description =
-            "채용 공고 정보를 수정합니다. companyType(기업 유형 배지)을 생략하거나 빈 값으로 보내면 기업 유형이 지워집니다. " +
+            "채용 공고 정보를 수정합니다. companyType을 생략하면 기존 기업 유형을 유지합니다. " +
+                "source를 생략하면 출처 정보(sourcePlatform, externalUrl 포함)를 유지하고, " +
+                "source를 보내면 등록과 같은 규칙으로 출처 정보를 교체합니다. " +
                 "positionNames를 보내면 포지션 목록을 동기화하고(신규 추가/미포함분 삭제), " +
                 "지원자가 있는 포지션은 삭제하지 않고 409를 반환합니다. " +
                 "첨부파일은 retainedAttachmentIds(유지할 기존 첨부파일 id 목록)와 attachments(새로 추가할 파일)로 수정합니다. " +
@@ -151,7 +164,7 @@ class JobController(
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "수정 성공"),
-        ApiResponse(responseCode = "400", description = "기업 유형 50자 초과 또는 지원하지 않는 첨부파일 형식"),
+        ApiResponse(responseCode = "400", description = "외부 공고 플랫폼·원문 링크 누락 또는 지원하지 않는 첨부파일 형식"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         ApiResponse(responseCode = "403", description = "권한 없음"),
         ApiResponse(responseCode = "404", description = "공고를 찾을 수 없음"),
@@ -162,7 +175,7 @@ class JobController(
     fun modifyJobPosting(
         @PathVariable jobId: Long,
         @RequestParam companyName: String,
-        @RequestParam(required = false) companyType: String?,
+        @RequestParam(required = false) companyType: CompanyType?,
         @RequestParam description: String,
         @RequestParam employmentType: EmploymentType,
         @RequestParam recruitStart: LocalDate,
@@ -170,6 +183,9 @@ class JobController(
         @RequestParam(required = false) positionNames: List<String>?,
         @RequestParam(required = false) retainedAttachmentIds: List<Long>?,
         @RequestParam(required = false) attachments: List<MultipartFile>?,
+        @RequestParam(required = false) source: JobPostingSource?,
+        @RequestParam(required = false) sourcePlatform: ExternalPlatform?,
+        @RequestParam(required = false) externalUrl: String?,
     ): JobPostingDetailResponse =
         modifyJobPostingService.execute(
             jobId,
@@ -182,6 +198,9 @@ class JobController(
             positionNames,
             retainedAttachmentIds,
             attachments,
+            source,
+            sourcePlatform,
+            externalUrl,
         )
 
     @Operation(summary = "공고 상태 변경", description = "채용 공고의 모집 상태를 변경합니다.")
