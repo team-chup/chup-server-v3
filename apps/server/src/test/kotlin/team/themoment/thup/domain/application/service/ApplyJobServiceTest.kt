@@ -14,6 +14,7 @@ import team.themoment.thup.domain.application.entity.ApplicationJpaEntity
 import team.themoment.thup.domain.application.entity.ApplicationResumeJpaEntity
 import team.themoment.thup.domain.application.repository.ApplicationRepository
 import team.themoment.thup.domain.application.repository.ApplicationResumeRepository
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
@@ -84,6 +85,14 @@ class ApplyJobServiceTest :
 
             it("마감 배치가 돌기 전이라도 모집 마감일이 지났으면 409를 던진다") {
                 every { jobPostingRepository.findById(10L) } returns Optional.of(jobPosting(recruitEnd = LocalDate.now().minusDays(2)))
+
+                val exception = shouldThrow<ExpectedException> { service.execute(principal, 10L, 100L, listOf(1L)) }
+
+                exception.statusCode shouldBe HttpStatus.CONFLICT
+            }
+
+            it("외부 공고면 409를 던진다") {
+                every { jobPostingRepository.findById(10L) } returns Optional.of(jobPosting(source = JobPostingSource.EXTERNAL))
 
                 val exception = shouldThrow<ExpectedException> { service.execute(principal, 10L, 100L, listOf(1L)) }
 
