@@ -11,6 +11,7 @@ import team.themoment.thup.domain.application.entity.constant.ApplicationSource
 import team.themoment.thup.domain.application.entity.constant.ApplicationStatus
 import team.themoment.thup.domain.dashboard.dto.response.RecommendedJobResDto
 import team.themoment.thup.domain.dashboard.dto.response.UpcomingProgramResDto
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.user.controller.AdminUserController
 import team.themoment.thup.domain.user.entity.UserJpaEntity
 import team.themoment.thup.domain.user.entity.constant.Role
@@ -31,7 +32,7 @@ class JsonContractTest :
 
         describe("응답 DTO 직렬화") {
             it("RecommendedJobResDto는 dDay 키를 사용한다") {
-                val json = toMap(RecommendedJobResDto(id = 1L, companyName = "더모먼트", companyType = "MOU", dDay = 3L))
+                val json = toMap(RecommendedJobResDto(id = 1L, companyName = "더모먼트", companyType = CompanyType.MOU, dDay = 3L))
 
                 json.keys shouldContain "dDay"
                 json.keys shouldNotContain "dday"

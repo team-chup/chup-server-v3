@@ -16,6 +16,7 @@ import team.themoment.thup.domain.application.repository.ApplicationRepository
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.constant.AttachmentFileType
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
@@ -56,7 +57,7 @@ class ModifyJobPostingServiceTest :
             positionNames: List<String>? = null,
             retainedAttachmentIds: List<Long>? = null,
             attachments: List<MockMultipartFile>? = null,
-            companyType: String? = null,
+            companyType: CompanyType? = null,
         ) = service.execute(
             10L,
             "더모먼트",
@@ -84,24 +85,18 @@ class ModifyJobPostingServiceTest :
         }
 
         describe("기업 유형") {
-            it("앞뒤 공백을 제거해 저장한다") {
-                val response = modify(companyType = "  MOU ")
+            it("보낸 기업 유형으로 바꾼다") {
+                val response = modify(companyType = CompanyType.MOU)
 
-                posting.companyType shouldBe "MOU"
-                response.companyType shouldBe "MOU"
+                posting.companyType shouldBe CompanyType.MOU
+                response.companyType shouldBe CompanyType.MOU
             }
 
-            it("빈 값으로 보내면 기업 유형을 지운다") {
-                modify(companyType = "MOU")
-                modify(companyType = "   ")
+            it("생략하면 기존 기업 유형을 유지한다") {
+                modify(companyType = CompanyType.FOREIGN)
+                modify(companyType = null)
 
-                posting.companyType shouldBe null
-            }
-
-            it("50자를 넘으면 400을 반환한다") {
-                val exception = shouldThrow<ExpectedException> { modify(companyType = "가".repeat(51)) }
-
-                exception.statusCode shouldBe HttpStatus.BAD_REQUEST
+                posting.companyType shouldBe CompanyType.FOREIGN
             }
         }
 

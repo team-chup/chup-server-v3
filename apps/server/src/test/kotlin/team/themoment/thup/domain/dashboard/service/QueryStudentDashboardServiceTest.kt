@@ -10,6 +10,7 @@ import io.mockk.slot
 import org.springframework.data.domain.Limit
 import team.themoment.thup.domain.application.entity.constant.ApplicationStatus
 import team.themoment.thup.domain.application.repository.ApplicationRepository
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
@@ -43,14 +44,14 @@ class QueryStudentDashboardServiceTest :
         describe("추천 공고") {
             it("기업 유형을 함께 반환한다") {
                 val today = LocalDate.now(AppTimeZone.KST)
-                val mou = jobPosting(id = 10L, recruitEnd = today.plusDays(2)).apply { companyType = "MOU" }
+                val mou = jobPosting(id = 10L, recruitEnd = today.plusDays(2), companyType = CompanyType.MOU)
                 val general = jobPosting(id = 11L, recruitEnd = today.plusDays(5))
                 every { jobPostingRepository.findAllByStatusOrderByRecruitEndAsc(JobPostingStatus.RECRUITING) } returns
                     listOf(mou, general)
 
                 val recommended = service.execute(user).recommendedJobs
 
-                recommended.map { it.companyType } shouldBe listOf("MOU", null)
+                recommended.map { it.companyType } shouldBe listOf(CompanyType.MOU, CompanyType.GENERAL)
                 recommended.map { it.dDay } shouldBe listOf(2L, 5L)
             }
         }

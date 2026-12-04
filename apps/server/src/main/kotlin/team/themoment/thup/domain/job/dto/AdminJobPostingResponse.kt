@@ -2,6 +2,7 @@ package team.themoment.thup.domain.job.dto
 
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import java.time.LocalDate
@@ -10,7 +11,7 @@ import java.time.LocalDateTime
 data class AdminJobPostingResponse(
     val id: Long?,
     val companyName: String,
-    val companyType: String?,
+    val companyType: CompanyType,
     val description: String,
     val employmentType: EmploymentType,
     val recruitStart: LocalDate,

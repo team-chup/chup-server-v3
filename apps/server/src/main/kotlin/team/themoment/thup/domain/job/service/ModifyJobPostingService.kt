@@ -11,12 +11,12 @@ import team.themoment.thup.domain.job.dto.JobPostingDetailResponse
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.job.util.AttachmentFileTypeResolver
-import team.themoment.thup.domain.job.util.CompanyTypeNormalizer
 import team.themoment.thup.global.storage.FileStorageService
 import java.time.LocalDate
 
@@ -32,7 +32,7 @@ class ModifyJobPostingService(
     fun execute(
         jobId: Long,
         companyName: String,
-        companyType: String?,
+        companyType: CompanyType?,
         description: String,
         employmentType: EmploymentType,
         recruitStart: LocalDate,
@@ -41,11 +41,18 @@ class ModifyJobPostingService(
         retainedAttachmentIds: List<Long>?,
         attachments: List<MultipartFile>?,
     ): JobPostingDetailResponse {
-        val normalizedCompanyType = CompanyTypeNormalizer.normalize(companyType)
         val jobPosting =
             jobPostingRepository.findByIdOrNull(jobId)
                 ?: throw ExpectedException("공고를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
-        jobPosting.update(companyName, normalizedCompanyType, description, employmentType, recruitStart, recruitEnd)
+        // companyType을 생략하면 기존 기업 유형을 유지한다
+        jobPosting.update(
+            companyName,
+            companyType ?: jobPosting.companyType,
+            description,
+            employmentType,
+            recruitStart,
+            recruitEnd,
+        )
 
         if (positionNames != null) {
             updatePositions(jobPosting, positionNames)
