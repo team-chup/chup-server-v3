@@ -11,6 +11,7 @@ import team.themoment.thup.domain.dashboard.dto.response.StudentDashboardResDto
 import team.themoment.thup.domain.dashboard.dto.response.UpcomingProgramResDto
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.repository.JobPostingRepository
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
 import team.themoment.thup.global.security.userId
@@ -52,12 +53,19 @@ class QueryStudentDashboardService(
                     )
                 }.toList()
 
-        val programs = programRepository.findAllByStartAtGreaterThanEqualOrderByStartAtAsc(now, Limit.of(UPCOMING_PROGRAM_LIMIT))
-        val appliedProgramIds =
+        val programs =
+            programRepository.findAllByStatusAndStartAtGreaterThanEqualOrderByStartAtAsc(
+                ProgramStatus.OPEN,
+                now,
+                Limit.of(UPCOMING_PROGRAM_LIMIT),
+            )
+        val applicationStatusByProgramId =
             if (programs.isEmpty()) {
-                emptySet()
+                emptyMap()
             } else {
-                programApplicationRepository.findProgramIdsByUserIdAndProgramIdIn(userId, programs.mapNotNull { it.id }).toSet()
+                programApplicationRepository
+                    .findAllByUserIdAndProgramIdIn(userId, programs.mapNotNull { it.id })
+                    .associate { it.program.id to it.status }
             }
         val upcomingPrograms =
             programs
@@ -69,7 +77,9 @@ class QueryStudentDashboardService(
                         dDay = ChronoUnit.DAYS.between(today, program.startAt.toLocalDate()),
                         capacity = program.capacity,
                         remainingSeats = program.remainingSeats,
-                        applied = program.id in appliedProgramIds,
+                        selectionType = program.selectionType,
+                        applied = program.id in applicationStatusByProgramId,
+                        applicationStatus = applicationStatusByProgramId[program.id],
                     )
                 }
 

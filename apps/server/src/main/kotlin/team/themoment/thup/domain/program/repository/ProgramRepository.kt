@@ -7,17 +7,22 @@ import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import java.time.LocalDateTime
 
 interface ProgramRepository : JpaRepository<ProgramJpaEntity, Long> {
     fun findAllByOrderByStartAtDesc(): List<ProgramJpaEntity>
 
-    fun findAllByStartAtGreaterThanEqualOrderByStartAtAsc(
+    fun findAllByStatusAndStartAtGreaterThanEqualOrderByStartAtAsc(
+        status: ProgramStatus,
         startAt: LocalDateTime,
         limit: Limit,
     ): List<ProgramJpaEntity>
 
-    fun findAllByStartAtGreaterThanEqualOrderByStartAtAsc(startAt: LocalDateTime): List<ProgramJpaEntity>
+    fun findAllByStatusAndStartAtGreaterThanEqualOrderByStartAtAsc(
+        status: ProgramStatus,
+        startAt: LocalDateTime,
+    ): List<ProgramJpaEntity>
 
     // 신청·취소가 동시에 몰려도 정원을 넘기거나 신청 인원이 어긋나지 않도록 프로그램 행을 잠근다
     @Lock(LockModeType.PESSIMISTIC_WRITE)
