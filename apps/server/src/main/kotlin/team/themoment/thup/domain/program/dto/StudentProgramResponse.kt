@@ -3,6 +3,7 @@ package team.themoment.thup.domain.program.dto
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import java.time.LocalDateTime
 
 data class StudentProgramResponse(
@@ -11,16 +12,26 @@ data class StudentProgramResponse(
     val startAt: LocalDateTime,
     val capacity: Int,
     val remainingSeats: Int,
-    val selectionType: ProgramSelectionType,
     // 로그인한 학생의 신청 여부
     val applied: Boolean,
-    // 로그인한 학생의 신청 상태. 신청하지 않았으면 null
     val applicationStatus: ProgramApplicationStatus?,
+    val status: ProgramStatus,
+    val selectionType: ProgramSelectionType,
+    val applicationStartAt: LocalDateTime?,
+    val applicationEndAt: LocalDateTime?,
+    val type: String?,
+    val description: String?,
+    val speaker: String?,
+    val relatedCompany: String?,
+    val location: String?,
+    val targetGrades: List<Int>,
+    val attachments: List<ProgramAttachmentResponse>,
 ) {
     companion object {
         fun from(
             program: ProgramJpaEntity,
             applicationStatus: ProgramApplicationStatus?,
+            attachments: List<ProgramAttachmentResponse> = emptyList(),
         ): StudentProgramResponse =
             StudentProgramResponse(
                 id = program.id,
@@ -28,9 +39,19 @@ data class StudentProgramResponse(
                 startAt = program.startAt,
                 capacity = program.capacity,
                 remainingSeats = program.remainingSeats,
-                selectionType = program.selectionType,
                 applied = applicationStatus != null,
                 applicationStatus = applicationStatus,
+                status = program.status,
+                selectionType = program.selectionType,
+                applicationStartAt = program.details.applicationStartAt,
+                applicationEndAt = program.details.applicationEndAt,
+                type = program.details.type,
+                description = program.details.description,
+                speaker = program.details.speaker,
+                relatedCompany = program.details.relatedCompany,
+                location = program.details.location,
+                targetGrades = program.details.grades(),
+                attachments = attachments,
             )
     }
 }

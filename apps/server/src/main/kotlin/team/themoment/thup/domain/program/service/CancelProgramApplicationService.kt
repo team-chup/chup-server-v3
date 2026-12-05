@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.dto.StudentProgramResponse
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
 import team.themoment.thup.global.security.userId
@@ -33,7 +34,7 @@ class CancelProgramApplicationService(
         if (program.isCancelled) {
             throw ExpectedException("취소된 프로그램입니다.", HttpStatus.CONFLICT)
         }
-        if (!program.startAt.isAfter(LocalDateTime.now(AppTimeZone.KST))) {
+        if (program.status == ProgramStatus.ENDED || !program.startAt.isAfter(LocalDateTime.now(AppTimeZone.KST))) {
             throw ExpectedException("이미 시작한 프로그램은 취소할 수 없습니다.", HttpStatus.CONFLICT)
         }
 

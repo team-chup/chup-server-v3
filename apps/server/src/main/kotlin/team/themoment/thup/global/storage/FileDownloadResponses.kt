@@ -8,13 +8,16 @@ import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 
 object FileDownloadResponses {
-    fun of(download: FileDownload): ResponseEntity<Resource> {
+    fun of(
+        download: FileDownload,
+        mediaType: MediaType = MediaType.APPLICATION_OCTET_STREAM,
+    ): ResponseEntity<Resource> {
         val encodedFileName = URLEncoder.encode(download.fileName, StandardCharsets.UTF_8).replace("+", "%20")
 
         return ResponseEntity
             .ok()
             .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''$encodedFileName")
-            .contentType(MediaType.APPLICATION_OCTET_STREAM)
+            .contentType(mediaType)
             .body(download.resource)
     }
 }

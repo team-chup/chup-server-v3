@@ -7,10 +7,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.dto.StudentProgramResponse
-import team.themoment.thup.domain.program.entity.ProgramApplicationJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
-import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
 import team.themoment.thup.domain.user.repository.UserRepository
 import team.themoment.thup.global.security.userId
@@ -20,7 +18,7 @@ import java.time.LocalDateTime
 @Service
 class ApplyProgramService(
     private val programRepository: ProgramRepository,
-    private val programApplicationRepository: ProgramApplicationRepository,
+    private val enrollment: ProgramEnrollment,
     private val userRepository: UserRepository,
 ) {
     @Transactional
@@ -35,33 +33,20 @@ class ApplyProgramService(
             programRepository.findByIdForUpdate(programId)
                 ?: throw ExpectedException("프로그램을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
 
-        if (program.isCancelled) {
-            throw ExpectedException("취소된 프로그램입니다.", HttpStatus.CONFLICT)
-        }
-        if (!program.startAt.isAfter(LocalDateTime.now(AppTimeZone.KST))) {
-            throw ExpectedException("이미 시작한 프로그램입니다.", HttpStatus.CONFLICT)
-        }
-        if (programApplicationRepository.existsByProgramIdAndUserId(programId, userId)) {
-            throw ExpectedException("이미 신청한 프로그램입니다.", HttpStatus.CONFLICT)
-        }
-        if (program.isFull) {
-            throw ExpectedException("정원이 마감된 프로그램입니다.", HttpStatus.CONFLICT)
+        if (!program.acceptsApplicationsAt(LocalDateTime.now(AppTimeZone.KST))) {
+            throw ExpectedException("현재 신청할 수 없는 프로그램입니다.", HttpStatus.CONFLICT)
         }
 
         val foundUser =
             userRepository.findByIdOrNull(userId)
                 ?: throw ExpectedException("사용자를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
 
-        // 선착순은 신청 즉시 확정해 정원에 반영하고, 검토 후 선발은 관리자가 확정할 때까지 대기로 둔다
         val status =
             when (program.selectionType) {
                 ProgramSelectionType.FIRST_COME -> ProgramApplicationStatus.CONFIRMED
                 ProgramSelectionType.REVIEW -> ProgramApplicationStatus.PENDING
             }
-        programApplicationRepository.save(ProgramApplicationJpaEntity(program = program, user = foundUser, status = status))
-        if (status == ProgramApplicationStatus.CONFIRMED) {
-            program.increaseEnrolledCount()
-        }
+        enrollment.register(program, foundUser, status)
 
         return StudentProgramResponse.from(program, applicationStatus = status)
     }

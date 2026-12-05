@@ -59,6 +59,7 @@ discord:
   job-webhook-url: ${DISCORD_JOB_WEBHOOK_URL:}
   error-webhook-url: ${DISCORD_ERROR_WEBHOOK_URL:}
   client-jobs-url: ${DISCORD_CLIENT_JOBS_URL:https://client.chup.site/jobs}
+  client-programs-url: ${DISCORD_CLIENT_PROGRAMS_URL:https://client.chup.site/programs}
   # 같은 에러(상태코드+메서드+경로+예외)가 이 시간 안에 반복되면 한 번만 알린다.
   error-cooldown: 5m
 
@@ -95,6 +96,8 @@ sdk:
       - "/v3/api-docs/**"
       - "/swagger-ui/**"
       - "/api/auth/datagsm/callback"
+      - "/api/admin/programs/*/applicants"
+      - "/api/admin/programs/*/applicants/**"
 
   response:
     enabled: true
@@ -110,6 +113,9 @@ sdk:
       - "/api/admin/applicants/*/resume"
       - "/api/admin/applicants/zip"
       - "/api/admin/transport-subsidies/*/evidence"
+      - "/api/programs/*/attachments/*"
+      - "/api/admin/programs/*/attachments/*"
+      - "/api/admin/programs/*/applicants/export"
 
   exception:
     enabled: true

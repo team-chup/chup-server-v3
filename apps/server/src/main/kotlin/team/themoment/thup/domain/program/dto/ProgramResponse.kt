@@ -10,25 +10,48 @@ data class ProgramResponse(
     val title: String,
     val startAt: LocalDateTime,
     val capacity: Int,
-    val selectionType: ProgramSelectionType,
-    val status: ProgramStatus,
-    // 확정된 신청 수
     val enrolledCount: Int,
     val remainingSeats: Int,
     val createdAt: LocalDateTime?,
+    val type: String?,
+    val description: String?,
+    val speaker: String?,
+    val relatedCompany: String?,
+    val location: String?,
+    val applicationStartAt: LocalDateTime?,
+    val applicationEndAt: LocalDateTime?,
+    val targetGrades: List<Int>,
+    val selectionType: ProgramSelectionType,
+    val status: ProgramStatus,
+    val applicantCount: Long,
+    val attachments: List<ProgramAttachmentResponse>,
 ) {
     companion object {
-        fun from(program: ProgramJpaEntity): ProgramResponse =
+        fun from(
+            program: ProgramJpaEntity,
+            applicantCount: Long = 0,
+            attachments: List<ProgramAttachmentResponse> = emptyList(),
+        ): ProgramResponse =
             ProgramResponse(
                 id = program.id,
                 title = program.title,
                 startAt = program.startAt,
                 capacity = program.capacity,
-                selectionType = program.selectionType,
-                status = program.status,
                 enrolledCount = program.enrolledCount,
                 remainingSeats = program.remainingSeats,
                 createdAt = program.createdAt,
+                type = program.details.type,
+                description = program.details.description,
+                speaker = program.details.speaker,
+                relatedCompany = program.details.relatedCompany,
+                location = program.details.location,
+                applicationStartAt = program.details.applicationStartAt,
+                applicationEndAt = program.details.applicationEndAt,
+                targetGrades = program.details.grades(),
+                selectionType = program.selectionType,
+                status = program.status,
+                applicantCount = applicantCount,
+                attachments = attachments,
             )
     }
 }

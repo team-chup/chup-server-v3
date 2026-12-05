@@ -1,6 +1,8 @@
 package team.themoment.thup.domain.program.dto
 
 import team.themoment.thup.domain.program.entity.ProgramApplicationJpaEntity
+import team.themoment.thup.domain.program.entity.ProgramAttendance
+import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import java.time.LocalDateTime
 
 data class ProgramApplicantResponse(
@@ -11,6 +13,8 @@ data class ProgramApplicantResponse(
     val email: String,
     val phoneNumber: String?,
     val appliedAt: LocalDateTime?,
+    val status: ProgramApplicationStatus,
+    val attendance: ProgramAttendance?,
 ) {
     companion object {
         fun from(application: ProgramApplicationJpaEntity): ProgramApplicantResponse {
@@ -23,6 +27,8 @@ data class ProgramApplicantResponse(
                 email = user.email,
                 phoneNumber = user.phoneNumber,
                 appliedAt = application.appliedAt,
+                status = application.status,
+                attendance = application.attendance,
             )
         }
     }

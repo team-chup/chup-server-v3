@@ -24,6 +24,7 @@ services:
       - DISCORD_JOB_WEBHOOK_URL=${DISCORD_JOB_WEBHOOK_URL}
       - DISCORD_ERROR_WEBHOOK_URL=${DISCORD_ERROR_WEBHOOK_URL}
       - DISCORD_CLIENT_JOBS_URL=https://dev-client.chup.site/jobs
+      - DISCORD_CLIENT_PROGRAMS_URL=${DISCORD_CLIENT_PROGRAMS_URL:-https://dev-client.chup.site/programs}
       - DEV_TOOLS_ENABLED=true
     volumes:
       - storage_data:/data/storage

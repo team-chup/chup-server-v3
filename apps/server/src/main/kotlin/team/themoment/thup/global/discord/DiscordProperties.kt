@@ -10,4 +10,5 @@ data class DiscordProperties(
     val errorWebhookUrl: String?,
     val clientJobsUrl: String?,
     val errorCooldown: Duration,
+    val clientProgramsUrl: String? = null,
 )
