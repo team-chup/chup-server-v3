@@ -17,9 +17,8 @@ class CreateProgramService(
         title: String?,
         startAt: LocalDateTime?,
         capacity: Int?,
-        enrolledCount: Int?,
     ): ProgramResponse {
-        val input = ProgramInputValidator.validate(title, startAt, capacity, enrolledCount ?: 0)
+        val input = ProgramInputValidator.validate(title, startAt, capacity)
 
         val saved =
             programRepository.save(
@@ -27,7 +26,6 @@ class CreateProgramService(
                     title = input.title,
                     startAt = input.startAt,
                     capacity = input.capacity,
-                    enrolledCount = input.enrolledCount,
                 ),
             )
         return ProgramResponse.from(saved)

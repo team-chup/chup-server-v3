@@ -12,4 +12,6 @@ data class UpcomingProgramResDto(
     val dDay: Long,
     val capacity: Int,
     val remainingSeats: Int,
+    // 로그인한 학생의 신청 여부
+    val applied: Boolean,
 )

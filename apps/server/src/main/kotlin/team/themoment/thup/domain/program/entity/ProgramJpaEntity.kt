@@ -12,7 +12,7 @@ import java.time.LocalDateTime
 
 /**
  * 교내 취업 프로그램(특강, 모의면접 등).
- * 학생 신청 기능이 아직 없어 신청 인원(enrolledCount)은 관리자가 직접 관리한다.
+ * 신청 인원(enrolledCount)은 학생 신청·취소 때만 바뀐다. 목록 조회마다 신청 내역을 세지 않도록 따로 들고 있다.
  */
 @Entity
 @Table(
@@ -26,9 +26,12 @@ class ProgramJpaEntity(
     var startAt: LocalDateTime,
     @Column(name = "capacity", nullable = false)
     var capacity: Int,
-    @Column(name = "enrolled_count", nullable = false)
-    var enrolledCount: Int = 0,
+    enrolledCount: Int = 0,
 ) {
+    @Column(name = "enrolled_count", nullable = false)
+    var enrolledCount: Int = enrolledCount
+        protected set
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -43,15 +46,24 @@ class ProgramJpaEntity(
     val remainingSeats: Int
         get() = (capacity - enrolledCount).coerceAtLeast(0)
 
+    val isFull: Boolean
+        get() = enrolledCount >= capacity
+
     fun update(
         title: String,
         startAt: LocalDateTime,
         capacity: Int,
-        enrolledCount: Int,
     ) {
         this.title = title
         this.startAt = startAt
         this.capacity = capacity
-        this.enrolledCount = enrolledCount
+    }
+
+    fun increaseEnrolledCount() {
+        enrolledCount += 1
+    }
+
+    fun decreaseEnrolledCount() {
+        enrolledCount = (enrolledCount - 1).coerceAtLeast(0)
     }
 }

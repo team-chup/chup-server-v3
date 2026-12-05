@@ -13,6 +13,7 @@ import team.themoment.thup.domain.application.repository.ApplicationRepository
 import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.repository.JobPostingRepository
+import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
 import team.themoment.thup.global.time.AppTimeZone
 import team.themoment.thup.support.jobPosting
@@ -26,8 +27,10 @@ class QueryStudentDashboardServiceTest :
         val jobPostingRepository = mockk<JobPostingRepository>()
         val applicationRepository = mockk<ApplicationRepository>()
         val programRepository = mockk<ProgramRepository>()
+        val programApplicationRepository = mockk<ProgramApplicationRepository>()
 
-        val service = QueryStudentDashboardService(jobPostingRepository, applicationRepository, programRepository)
+        val service =
+            QueryStudentDashboardService(jobPostingRepository, applicationRepository, programRepository, programApplicationRepository)
 
         val user = oAuth2User(1L)
 
@@ -39,6 +42,7 @@ class QueryStudentDashboardServiceTest :
             every { applicationRepository.findJobPostingIdsByUserId(1L) } returns emptyList()
             every { jobPostingRepository.findAllByStatusOrderByRecruitEndAsc(JobPostingStatus.RECRUITING) } returns emptyList()
             every { programRepository.findAllByStartAtGreaterThanEqualOrderByStartAtAsc(any(), any()) } returns emptyList()
+            every { programApplicationRepository.findProgramIdsByUserIdAndProgramIdIn(1L, any()) } returns emptyList()
         }
 
         describe("추천 공고") {
@@ -72,7 +76,16 @@ class QueryStudentDashboardServiceTest :
                     dDay shouldBe 4L
                     capacity shouldBe 20
                     remainingSeats shouldBe 7
+                    applied shouldBe false
                 }
+            }
+
+            it("로그인한 학생이 신청한 프로그램은 applied를 true로 반환한다") {
+                every { programRepository.findAllByStartAtGreaterThanEqualOrderByStartAtAsc(any(), any()) } returns
+                    listOf(program(id = 30L), program(id = 31L))
+                every { programApplicationRepository.findProgramIdsByUserIdAndProgramIdIn(1L, listOf(30L, 31L)) } returns listOf(31L)
+
+                service.execute(user).upcomingPrograms.map { it.applied } shouldBe listOf(false, true)
             }
 
             it("현재 시각(KST) 이후 프로그램을 최대 3개까지 조회한다") {

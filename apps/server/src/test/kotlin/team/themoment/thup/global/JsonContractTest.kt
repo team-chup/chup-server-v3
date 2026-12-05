@@ -50,6 +50,7 @@ class JsonContractTest :
                             dDay = 5L,
                             capacity = 20,
                             remainingSeats = 7,
+                            applied = true,
                         ),
                     )
 
@@ -57,6 +58,7 @@ class JsonContractTest :
                 json.keys shouldNotContain "dday"
                 json["dDay"] shouldBe 5
                 json["remainingSeats"] shouldBe 7
+                json["applied"] shouldBe true
             }
 
             it("AdminApplicantResponse는 isExternal 키를 사용한다") {
