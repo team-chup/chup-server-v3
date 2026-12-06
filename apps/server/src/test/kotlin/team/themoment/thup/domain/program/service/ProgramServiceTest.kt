@@ -19,6 +19,7 @@ import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
+import team.themoment.thup.domain.user.entity.constant.Role
 import team.themoment.thup.domain.user.repository.UserRepository
 import team.themoment.thup.global.time.AppTimeZone
 import team.themoment.thup.support.oAuth2User
@@ -184,6 +185,18 @@ class ProgramServiceTest :
                 response.remainingSeats shouldBe 15
                 response.applied shouldBe true
                 response.applicationStatus shouldBe ProgramApplicationStatus.PENDING
+            }
+
+            it("학생 계정이 아니면 400을 반환하고 정원에 반영하지 않는다") {
+                val target = program(id = 30L, startAt = upcoming(), capacity = 20, enrolledCount = 5)
+                every { userRepository.findById(1L) } returns Optional.of(user(id = 1L, role = Role.ADMIN))
+                every { programRepository.findByIdForUpdate(30L) } returns target
+
+                val exception = shouldThrow<ExpectedException> { applyService.execute(student, 30L) }
+
+                exception.statusCode shouldBe HttpStatus.BAD_REQUEST
+                target.enrolledCount shouldBe 5
+                verify(exactly = 0) { programApplicationRepository.save(any<ProgramApplicationJpaEntity>()) }
             }
 
             it("취소된 프로그램이면 409를 반환한다") {
