@@ -10,12 +10,17 @@ import team.themoment.thup.domain.application.dto.AdminApplicantResponse
 import team.themoment.thup.domain.application.entity.constant.ApplicationSource
 import team.themoment.thup.domain.application.entity.constant.ApplicationStatus
 import team.themoment.thup.domain.dashboard.dto.response.RecommendedJobResDto
+import team.themoment.thup.domain.dashboard.dto.response.UpcomingProgramResDto
+import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
+import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.user.controller.AdminUserController
 import team.themoment.thup.domain.user.entity.UserJpaEntity
 import team.themoment.thup.domain.user.entity.constant.Role
 import tools.jackson.databind.json.JsonMapper
 import tools.jackson.module.kotlin.KotlinModule
 import tools.jackson.module.kotlin.readValue
+import java.time.LocalDateTime
 
 /**
  * v2(Java record/Lombok)와 JSON 키가 동일하게 유지되는지 검증한다.
@@ -29,11 +34,35 @@ class JsonContractTest :
 
         describe("응답 DTO 직렬화") {
             it("RecommendedJobResDto는 dDay 키를 사용한다") {
-                val json = toMap(RecommendedJobResDto(id = 1L, companyName = "더모먼트", dDay = 3L))
+                val json = toMap(RecommendedJobResDto(id = 1L, companyName = "더모먼트", companyType = CompanyType.MOU, dDay = 3L))
 
                 json.keys shouldContain "dDay"
                 json.keys shouldNotContain "dday"
                 json["dDay"] shouldBe 3
+                json["companyType"] shouldBe "MOU"
+            }
+
+            it("UpcomingProgramResDto는 dDay 키를 사용한다") {
+                val json =
+                    toMap(
+                        UpcomingProgramResDto(
+                            id = 1L,
+                            title = "모의면접",
+                            startAt = LocalDateTime.of(2026, 12, 10, 14, 0),
+                            dDay = 5L,
+                            capacity = 20,
+                            remainingSeats = 7,
+                            selectionType = ProgramSelectionType.FIRST_COME,
+                            applied = true,
+                            applicationStatus = ProgramApplicationStatus.CONFIRMED,
+                        ),
+                    )
+
+                json.keys shouldContain "dDay"
+                json.keys shouldNotContain "dday"
+                json["dDay"] shouldBe 5
+                json["remainingSeats"] shouldBe 7
+                json["applied"] shouldBe true
             }
 
             it("AdminApplicantResponse는 isExternal 키를 사용한다") {

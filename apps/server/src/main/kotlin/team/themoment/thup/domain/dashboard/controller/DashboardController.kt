@@ -19,7 +19,12 @@ class DashboardController(
     private val queryStudentDashboardService: QueryStudentDashboardService,
     private val queryAdminDashboardService: QueryAdminDashboardService,
 ) {
-    @Operation(summary = "학생 홈 대시보드", description = "모집중 공고 수, 나의 지원 건수, 서류 합격 건수, 추천 공고를 조회합니다.")
+    @Operation(
+        summary = "학생 홈 대시보드",
+        description =
+            "모집중 공고 수, 나의 지원 건수, 서류 합격 건수, 추천 공고(기업 유형 포함)와 " +
+                "다가오는 교내 취업 프로그램(최대 3개, 일시 오름차순, D-day·남은자리 포함)을 조회합니다.",
+    )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "조회 성공"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),

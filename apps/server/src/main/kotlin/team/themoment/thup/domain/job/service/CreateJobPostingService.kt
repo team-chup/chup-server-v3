@@ -13,6 +13,7 @@ import team.themoment.thup.domain.job.dto.JobPostingDetailResponse
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
@@ -36,6 +37,7 @@ class CreateJobPostingService(
     fun execute(
         admin: OAuth2User,
         companyName: String,
+        companyType: CompanyType?,
         description: String,
         employmentType: EmploymentType,
         recruitStart: LocalDate,
@@ -54,6 +56,7 @@ class CreateJobPostingService(
                 JobPostingJpaEntity(
                     createdBy = createdBy,
                     companyName = companyName,
+                    companyType = companyType ?: CompanyType.GENERAL,
                     description = description,
                     employmentType = employmentType,
                     recruitStart = recruitStart,

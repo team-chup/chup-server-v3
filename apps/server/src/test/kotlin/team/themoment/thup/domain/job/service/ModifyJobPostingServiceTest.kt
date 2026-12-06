@@ -16,6 +16,7 @@ import team.themoment.thup.domain.application.repository.ApplicationRepository
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.constant.AttachmentFileType
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
@@ -56,9 +57,11 @@ class ModifyJobPostingServiceTest :
             positionNames: List<String>? = null,
             retainedAttachmentIds: List<Long>? = null,
             attachments: List<MockMultipartFile>? = null,
+            companyType: CompanyType? = null,
         ) = service.execute(
             10L,
             "더모먼트",
+            companyType,
             "설명",
             EmploymentType.FULL_TIME,
             LocalDate.now(),
@@ -78,6 +81,22 @@ class ModifyJobPostingServiceTest :
             every { attachmentRepository.save(any()) } answers { firstArg() }
             every { fileStorageService.store(any(), any()) } answers {
                 StoredFile("job-attachments/10/new.pdf", firstArg<MockMultipartFile>().originalFilename, 1L)
+            }
+        }
+
+        describe("기업 유형") {
+            it("보낸 기업 유형으로 바꾼다") {
+                val response = modify(companyType = CompanyType.MOU)
+
+                posting.companyType shouldBe CompanyType.MOU
+                response.companyType shouldBe CompanyType.MOU
+            }
+
+            it("생략하면 기존 기업 유형을 유지한다") {
+                modify(companyType = CompanyType.FOREIGN)
+                modify(companyType = null)
+
+                posting.companyType shouldBe CompanyType.FOREIGN
             }
         }
 

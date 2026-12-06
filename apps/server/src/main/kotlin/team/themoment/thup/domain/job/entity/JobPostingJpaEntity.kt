@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.user.entity.UserJpaEntity
@@ -26,6 +27,14 @@ class JobPostingJpaEntity(
     var createdBy: UserJpaEntity,
     @Column(name = "company_name", nullable = false, length = 100)
     var companyName: String,
+    // 공고 카드 배지와 목록 필터에 쓰는 기업 유형. 기존 공고는 DB 기본값으로 GENERAL이 채워진다
+    @Enumerated(EnumType.STRING)
+    @Column(
+        name = "company_type",
+        nullable = false,
+        columnDefinition = "VARCHAR(30) NOT NULL DEFAULT 'GENERAL'",
+    )
+    var companyType: CompanyType = CompanyType.GENERAL,
     @Column(name = "description", nullable = false, length = 2000)
     var description: String,
     @Enumerated(EnumType.STRING)
@@ -52,12 +61,14 @@ class JobPostingJpaEntity(
 
     fun update(
         companyName: String,
+        companyType: CompanyType,
         description: String,
         employmentType: EmploymentType,
         recruitStart: LocalDate,
         recruitEnd: LocalDate,
     ) {
         this.companyName = companyName
+        this.companyType = companyType
         this.description = description
         this.employmentType = employmentType
         this.recruitStart = recruitStart

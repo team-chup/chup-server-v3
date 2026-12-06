@@ -20,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile
 import team.themoment.thup.domain.job.dto.AdminJobPostingResponse
 import team.themoment.thup.domain.job.dto.JobPostingDetailResponse
 import team.themoment.thup.domain.job.dto.JobPostingSummaryResponse
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.service.CreateJobPostingService
@@ -99,7 +100,12 @@ class JobController(
         @RequestParam(required = false) q: String?,
     ): List<AdminJobPostingResponse> = queryAdminJobPostingsService.execute(q)
 
-    @Operation(summary = "공고 등록", description = "채용 공고와 포지션, 첨부파일(최대 5개, PDF/HWP/HWPX/이미지)을 등록합니다.")
+    @Operation(
+        summary = "공고 등록",
+        description =
+            "채용 공고와 포지션, 첨부파일(최대 5개, PDF/HWP/HWPX/이미지)을 등록합니다. " +
+                "companyType을 생략하면 GENERAL로 등록합니다.",
+    )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "등록 성공"),
         ApiResponse(responseCode = "400", description = "필수값 누락 또는 지원하지 않는 첨부파일 형식"),
@@ -112,6 +118,7 @@ class JobController(
     fun createJobPosting(
         @AuthenticationPrincipal admin: OAuth2User,
         @RequestParam companyName: String,
+        @RequestParam(required = false) companyType: CompanyType?,
         @RequestParam description: String,
         @RequestParam employmentType: EmploymentType,
         @RequestParam recruitStart: LocalDate,
@@ -122,6 +129,7 @@ class JobController(
         createJobPostingService.execute(
             admin,
             companyName,
+            companyType,
             description,
             employmentType,
             recruitStart,
@@ -133,7 +141,8 @@ class JobController(
     @Operation(
         summary = "공고 수정",
         description =
-            "채용 공고 정보를 수정합니다. positionNames를 보내면 포지션 목록을 동기화하고(신규 추가/미포함분 삭제), " +
+            "채용 공고 정보를 수정합니다. companyType을 생략하면 기존 기업 유형을 유지합니다. " +
+                "positionNames를 보내면 포지션 목록을 동기화하고(신규 추가/미포함분 삭제), " +
                 "지원자가 있는 포지션은 삭제하지 않고 409를 반환합니다. " +
                 "첨부파일은 retainedAttachmentIds(유지할 기존 첨부파일 id 목록)와 attachments(새로 추가할 파일)로 수정합니다. " +
                 "둘 다 안 보내면: 변경 없음. retainedAttachmentIds만 보내면: 그 목록에 없는 기존 파일 삭제(추가 없음). " +
@@ -154,6 +163,7 @@ class JobController(
     fun modifyJobPosting(
         @PathVariable jobId: Long,
         @RequestParam companyName: String,
+        @RequestParam(required = false) companyType: CompanyType?,
         @RequestParam description: String,
         @RequestParam employmentType: EmploymentType,
         @RequestParam recruitStart: LocalDate,
@@ -165,6 +175,7 @@ class JobController(
         modifyJobPostingService.execute(
             jobId,
             companyName,
+            companyType,
             description,
             employmentType,
             recruitStart,

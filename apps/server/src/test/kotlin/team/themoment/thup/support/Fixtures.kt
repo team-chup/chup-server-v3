@@ -6,11 +6,16 @@ import org.springframework.security.oauth2.core.user.OAuth2User
 import org.springframework.test.util.ReflectionTestUtils
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
+import team.themoment.thup.domain.program.entity.ProgramJpaEntity
+import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.user.entity.UserJpaEntity
 import team.themoment.thup.domain.user.entity.constant.Role
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** id는 DB가 채우는 값이라 setter가 막혀 있으므로 테스트에서만 리플렉션으로 주입한다. */
 fun <T : Any> T.withId(id: Long): T = apply { ReflectionTestUtils.setField(this, "id", id) }
@@ -41,14 +46,34 @@ fun jobPosting(
     employmentType: EmploymentType = EmploymentType.FULL_TIME,
     recruitEnd: LocalDate = LocalDate.now().plusDays(7),
     status: JobPostingStatus = JobPostingStatus.RECRUITING,
+    companyType: CompanyType = CompanyType.GENERAL,
 ): JobPostingJpaEntity =
     JobPostingJpaEntity(
         createdBy = user(id = 99L, role = Role.ADMIN),
         companyName = companyName,
+        companyType = companyType,
         description = "설명",
         employmentType = employmentType,
         recruitStart = LocalDate.now().minusDays(7),
         recruitEnd = recruitEnd,
+        status = status,
+    ).withId(id)
+
+fun program(
+    id: Long = 30L,
+    title: String = "모의면접",
+    startAt: LocalDateTime = LocalDateTime.now().plusDays(3),
+    capacity: Int = 20,
+    enrolledCount: Int = 0,
+    selectionType: ProgramSelectionType = ProgramSelectionType.FIRST_COME,
+    status: ProgramStatus = ProgramStatus.OPEN,
+): ProgramJpaEntity =
+    ProgramJpaEntity(
+        title = title,
+        startAt = startAt,
+        capacity = capacity,
+        selectionType = selectionType,
+        enrolledCount = enrolledCount,
         status = status,
     ).withId(id)
 
