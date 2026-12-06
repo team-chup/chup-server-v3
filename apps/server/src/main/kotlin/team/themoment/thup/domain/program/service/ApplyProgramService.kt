@@ -44,6 +44,7 @@ class ApplyProgramService(
         if (programApplicationRepository.existsByProgramIdAndUserId(programId, userId)) {
             throw ExpectedException("이미 신청한 프로그램입니다.", HttpStatus.CONFLICT)
         }
+        // 검토 후 선발도 정원이 찼으면 대기 신청을 받지 않는다
         if (program.isFull) {
             throw ExpectedException("정원이 마감된 프로그램입니다.", HttpStatus.CONFLICT)
         }
@@ -58,10 +59,10 @@ class ApplyProgramService(
                 ProgramSelectionType.FIRST_COME -> ProgramApplicationStatus.CONFIRMED
                 ProgramSelectionType.REVIEW -> ProgramApplicationStatus.PENDING
             }
-        programApplicationRepository.save(ProgramApplicationJpaEntity(program = program, user = foundUser, status = status))
         if (status == ProgramApplicationStatus.CONFIRMED) {
-            program.increaseEnrolledCount()
+            program.enroll()
         }
+        programApplicationRepository.save(ProgramApplicationJpaEntity(program = program, user = foundUser, status = status))
 
         return StudentProgramResponse.from(program, applicationStatus = status)
     }

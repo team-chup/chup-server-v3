@@ -10,6 +10,8 @@ import jakarta.persistence.Id
 import jakarta.persistence.Index
 import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
+import org.springframework.http.HttpStatus
+import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import java.time.LocalDateTime
@@ -76,12 +78,24 @@ class ProgramJpaEntity(
         this.capacity = capacity
     }
 
-    fun increaseEnrolledCount() {
+    /**
+     * 확정된 신청 1건을 정원에 반영한다.
+     * 신청, 관리자 직접 추가, 선발 확정처럼 인원을 늘리는 경로가 여럿이라 정원 확인을 여기서 함께 한다.
+     */
+    fun enroll() {
+        if (isFull) {
+            throw ExpectedException("정원이 마감된 프로그램입니다.", HttpStatus.CONFLICT)
+        }
         enrolledCount += 1
     }
 
-    fun decreaseEnrolledCount() {
-        enrolledCount = (enrolledCount - 1).coerceAtLeast(0)
+    /**
+     * 확정된 신청 1건을 정원에서 뺀다.
+     * 0 아래로 내려가면 확정 인원 계산이 어긋난 것이므로 조용히 맞추지 않고 예외를 던진다.
+     */
+    fun unenroll() {
+        check(enrolledCount > 0) { "확정 인원이 0인 프로그램(id=$id)의 인원을 줄이려 했습니다." }
+        enrolledCount -= 1
     }
 
     fun cancel() {

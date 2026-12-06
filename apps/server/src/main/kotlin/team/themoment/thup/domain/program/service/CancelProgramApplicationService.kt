@@ -49,7 +49,7 @@ class CancelProgramApplicationService(
         programApplicationRepository.delete(application)
         // 정원에는 확정된 신청만 반영돼 있다
         if (application.status == ProgramApplicationStatus.CONFIRMED) {
-            program.decreaseEnrolledCount()
+            program.unenroll()
         }
 
         return StudentProgramResponse.from(program, applicationStatus = null)
