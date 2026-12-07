@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.job.discord.JobPostingDiscordNotifier
 import team.themoment.thup.domain.job.discord.JobPostingNotification
 import team.themoment.thup.domain.job.dto.JobPostingDetailResponse
@@ -25,6 +26,7 @@ import team.themoment.thup.domain.job.util.JobPostingSourceResolver
 import team.themoment.thup.domain.user.repository.UserRepository
 import team.themoment.thup.global.security.userId
 import team.themoment.thup.global.storage.FileStorageService
+import team.themoment.thup.global.time.AppTimeZone
 import java.time.LocalDate
 
 @Service
@@ -33,6 +35,7 @@ class CreateJobPostingService(
     private val jobPositionRepository: JobPositionRepository,
     private val attachmentRepository: AttachmentRepository,
     private val userRepository: UserRepository,
+    private val companyRepository: CompanyRepository,
     private val fileStorageService: FileStorageService,
     private val jobPostingDiscordNotifier: JobPostingDiscordNotifier,
 ) {
@@ -50,6 +53,7 @@ class CreateJobPostingService(
         source: JobPostingSource?,
         sourcePlatform: ExternalPlatform?,
         externalUrl: String?,
+        companyId: Long?,
     ): JobPostingDetailResponse {
         val resolvedSource =
             JobPostingSourceResolver.resolve(source ?: JobPostingSource.INTERNAL, sourcePlatform, externalUrl)
@@ -58,22 +62,30 @@ class CreateJobPostingService(
         val createdBy =
             userRepository.findByIdOrNull(admin.userId)
                 ?: throw ExpectedException("사용자를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
+        val company =
+            companyId?.let {
+                companyRepository.findByIdOrNull(it)
+                    ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
+            }
 
-        val saved =
-            jobPostingRepository.save(
-                JobPostingJpaEntity(
-                    createdBy = createdBy,
-                    companyName = companyName,
-                    companyType = companyType ?: CompanyType.GENERAL,
-                    description = description,
-                    employmentType = employmentType,
-                    recruitStart = recruitStart,
-                    recruitEnd = recruitEnd,
-                    source = resolvedSource.source,
-                    sourcePlatform = resolvedSource.sourcePlatform,
-                    externalUrl = resolvedSource.externalUrl,
-                ),
+        val jobPosting =
+            JobPostingJpaEntity(
+                createdBy = createdBy,
+                companyName = companyName,
+                companyType = companyType ?: CompanyType.GENERAL,
+                description = description,
+                employmentType = employmentType,
+                recruitStart = recruitStart,
+                recruitEnd = recruitEnd,
             )
+        jobPosting.updateSource(
+            resolvedSource.source,
+            resolvedSource.sourcePlatform,
+            resolvedSource.externalUrl,
+            LocalDate.now(AppTimeZone.KST),
+        )
+        company?.let(jobPosting::linkCompany)
+        val saved = jobPostingRepository.save(jobPosting)
 
         val savedPositions =
             positionNames.map { name ->

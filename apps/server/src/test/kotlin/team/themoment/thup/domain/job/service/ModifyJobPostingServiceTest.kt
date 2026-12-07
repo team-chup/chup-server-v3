@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockMultipartFile
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.application.repository.ApplicationRepository
+import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.constant.AttachmentFileType
@@ -25,6 +26,8 @@ import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.global.storage.FileStorageService
 import team.themoment.thup.global.storage.StoredFile
+import team.themoment.thup.global.time.AppTimeZone
+import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosition
 import team.themoment.thup.support.jobPosting
 import team.themoment.thup.support.withId
@@ -37,6 +40,7 @@ class ModifyJobPostingServiceTest :
         val jobPositionRepository = mockk<JobPositionRepository>()
         val attachmentRepository = mockk<AttachmentRepository>()
         val applicationRepository = mockk<ApplicationRepository>()
+        val companyRepository = mockk<CompanyRepository>()
         val fileStorageService = mockk<FileStorageService>()
 
         val service =
@@ -45,10 +49,11 @@ class ModifyJobPostingServiceTest :
                 jobPositionRepository,
                 attachmentRepository,
                 applicationRepository,
+                companyRepository,
                 fileStorageService,
             )
 
-        val posting = jobPosting(id = 10L)
+        var posting = jobPosting(id = 10L)
 
         fun attachment(id: Long) =
             AttachmentJpaEntity(posting, "file$id.pdf", "job-attachments/10/$id.pdf", AttachmentFileType.PDF, 1).withId(id)
@@ -63,6 +68,7 @@ class ModifyJobPostingServiceTest :
             source: JobPostingSource? = null,
             sourcePlatform: ExternalPlatform? = null,
             externalUrl: String? = null,
+            companyId: Long? = null,
         ) = service.execute(
             10L,
             "더모먼트",
@@ -77,10 +83,12 @@ class ModifyJobPostingServiceTest :
             source,
             sourcePlatform,
             externalUrl,
+            companyId,
         )
 
         beforeEach {
             clearAllMocks(answers = false)
+            posting = jobPosting(id = 10L)
             every { jobPostingRepository.findById(10L) } returns Optional.of(posting)
             every { jobPositionRepository.findAllByJobPostingId(10L) } returns emptyList()
             every { attachmentRepository.findAllByJobPostingId(10L) } returns listOf(attachment(1L), attachment(2L))
@@ -105,6 +113,64 @@ class ModifyJobPostingServiceTest :
                 modify(companyType = null)
 
                 posting.companyType shouldBe CompanyType.FOREIGN
+            }
+        }
+
+        describe("기업 연결") {
+            it("companyId를 보내면 기업을 연결하고 기업명과 유형은 기업 정보를 따른다") {
+                every { companyRepository.findById(5L) } returns
+                    Optional.of(company(id = 5L, name = "연결기업", type = CompanyType.FOREIGN))
+
+                val response = modify(companyId = 5L, companyType = CompanyType.GENERAL)
+
+                response.company?.id shouldBe 5L
+                response.companyName shouldBe "연결기업"
+                response.companyType shouldBe CompanyType.FOREIGN
+            }
+
+            it("companyId를 생략하면 기존 기업 연결을 유지한다") {
+                posting = jobPosting(id = 10L, company = company(id = 5L, name = "연결기업", type = CompanyType.MOU))
+                every { jobPostingRepository.findById(10L) } returns Optional.of(posting)
+
+                val response = modify(companyType = CompanyType.GENERAL)
+
+                response.company?.id shouldBe 5L
+                response.companyName shouldBe "연결기업"
+                response.companyType shouldBe CompanyType.MOU
+            }
+
+            it("없는 기업이면 404를 반환한다") {
+                every { companyRepository.findById(404L) } returns Optional.empty()
+
+                shouldThrow<ExpectedException> { modify(companyId = 404L) }.statusCode shouldBe HttpStatus.NOT_FOUND
+            }
+        }
+
+        describe("수집일") {
+            val external = JobPostingSource.EXTERNAL
+
+            it("교내 공고를 외부 공고로 바꾸면 오늘 날짜를 수집일로 저장한다") {
+                val response = modify(source = external, sourcePlatform = ExternalPlatform.WANTED, externalUrl = "https://a.com")
+
+                response.collectedAt shouldBe LocalDate.now(AppTimeZone.KST)
+            }
+
+            it("이미 외부 공고면 원문 링크를 바꿔도 최초 수집일을 유지한다") {
+                val collectedAt = LocalDate.of(2026, 1, 2)
+                posting = jobPosting(id = 10L, source = external, collectedAt = collectedAt)
+                every { jobPostingRepository.findById(10L) } returns Optional.of(posting)
+
+                val response = modify(source = external, sourcePlatform = ExternalPlatform.WANTED, externalUrl = "https://b.com")
+
+                response.externalUrl shouldBe "https://b.com"
+                response.collectedAt shouldBe collectedAt
+            }
+
+            it("교내 공고로 바꾸면 수집일을 지운다") {
+                posting = jobPosting(id = 10L, source = external, collectedAt = LocalDate.of(2026, 1, 2))
+                every { jobPostingRepository.findById(10L) } returns Optional.of(posting)
+
+                modify(source = JobPostingSource.INTERNAL).collectedAt shouldBe null
             }
         }
 

@@ -1,5 +1,6 @@
 package team.themoment.thup.domain.job.dto
 
+import team.themoment.thup.domain.company.entity.CompanyJpaEntity
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
@@ -18,15 +19,30 @@ data class JobPostingDetailResponse(
     val source: JobPostingSource,
     val sourcePlatform: ExternalPlatform?,
     val externalUrl: String?,
+    // 외부 공고 수집일. 교내 공고는 null
+    val collectedAt: LocalDate?,
     val description: String,
     val employmentType: EmploymentType,
     val recruitStart: LocalDate,
     val recruitEnd: LocalDate,
     val status: JobPostingStatus,
     val createdAt: LocalDateTime?,
+    // 연결된 기업 정보가 없으면 null
+    val company: CompanyInfoResponse?,
     val positions: List<PositionResponse>,
     val attachments: List<AttachmentResponse>,
 ) {
+    data class CompanyInfoResponse(
+        val id: Long?,
+        val introduction: String?,
+        val homepageUrl: String?,
+    ) {
+        companion object {
+            fun from(company: CompanyJpaEntity): CompanyInfoResponse =
+                CompanyInfoResponse(company.id, company.introduction, company.homepageUrl)
+        }
+    }
+
     data class AttachmentResponse(
         val id: Long?,
         val fileName: String,
@@ -49,12 +65,14 @@ data class JobPostingDetailResponse(
                 source = jobPosting.source,
                 sourcePlatform = jobPosting.sourcePlatform,
                 externalUrl = jobPosting.externalUrl,
+                collectedAt = jobPosting.collectedAt,
                 description = jobPosting.description,
                 employmentType = jobPosting.employmentType,
                 recruitStart = jobPosting.recruitStart,
                 recruitEnd = jobPosting.recruitEnd,
                 status = jobPosting.status,
                 createdAt = jobPosting.createdAt,
+                company = jobPosting.company?.let(CompanyInfoResponse::from),
                 positions = positions.map(PositionResponse::from),
                 attachments = attachments.map(AttachmentResponse::from),
             )

@@ -1,0 +1,49 @@
+package team.themoment.thup.domain.company.service
+
+import org.springframework.data.repository.findByIdOrNull
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.company.dto.CompanyResponse
+import team.themoment.thup.domain.company.repository.CompanyRepository
+import team.themoment.thup.domain.company.util.CompanyInputValidator
+import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.job.repository.JobPostingRepository
+
+@Service
+class ModifyCompanyService(
+    private val companyRepository: CompanyRepository,
+    private val jobPostingRepository: JobPostingRepository,
+) {
+    @Transactional
+    fun execute(
+        companyId: Long,
+        name: String?,
+        type: CompanyType?,
+        introduction: String?,
+        homepageUrl: String?,
+    ): CompanyResponse {
+        val company =
+            companyRepository.findByIdOrNull(companyId)
+                ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
+
+        // 생략한 값은 유지하고, 빈 문자열을 보내면 지운다
+        val input =
+            CompanyInputValidator.validate(
+                name ?: company.name,
+                type ?: company.type,
+                introduction ?: company.introduction,
+                homepageUrl ?: company.homepageUrl,
+            )
+        if (companyRepository.existsByNameAndIdNot(input.name, companyId)) {
+            throw ExpectedException("이미 등록된 기업입니다.", HttpStatus.CONFLICT)
+        }
+        company.update(input.name, input.type, input.introduction, input.homepageUrl)
+
+        // 공고는 목록 검색·필터용으로 기업명과 유형을 복사해 두므로 함께 맞춘다
+        jobPostingRepository.findAllByCompanyId(companyId).forEach { it.linkCompany(company) }
+
+        return CompanyResponse.from(company)
+    }
+}

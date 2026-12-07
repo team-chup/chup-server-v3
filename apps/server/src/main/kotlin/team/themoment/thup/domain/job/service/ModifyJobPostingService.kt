@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.multipart.MultipartFile
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.application.repository.ApplicationRepository
+import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.job.dto.JobPostingDetailResponse
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
@@ -21,6 +22,7 @@ import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.job.util.AttachmentFileTypeResolver
 import team.themoment.thup.domain.job.util.JobPostingSourceResolver
 import team.themoment.thup.global.storage.FileStorageService
+import team.themoment.thup.global.time.AppTimeZone
 import java.time.LocalDate
 
 @Service
@@ -29,6 +31,7 @@ class ModifyJobPostingService(
     private val jobPositionRepository: JobPositionRepository,
     private val attachmentRepository: AttachmentRepository,
     private val applicationRepository: ApplicationRepository,
+    private val companyRepository: CompanyRepository,
     private val fileStorageService: FileStorageService,
 ) {
     @Transactional
@@ -46,12 +49,21 @@ class ModifyJobPostingService(
         source: JobPostingSource?,
         sourcePlatform: ExternalPlatform?,
         externalUrl: String?,
+        companyId: Long?,
     ): JobPostingDetailResponse {
         // source를 생략하면 출처 정보(플랫폼, 원문 링크 포함)는 바꾸지 않는다
         val resolvedSource = source?.let { JobPostingSourceResolver.resolve(it, sourcePlatform, externalUrl) }
         val jobPosting =
             jobPostingRepository.findByIdOrNull(jobId)
                 ?: throw ExpectedException("공고를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
+        // companyId를 생략하면 기존 기업 연결을 유지한다
+        val company =
+            if (companyId == null) {
+                jobPosting.company
+            } else {
+                companyRepository.findByIdOrNull(companyId)
+                    ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
+            }
         // companyType을 생략하면 기존 기업 유형을 유지한다
         jobPosting.update(
             companyName,
@@ -61,8 +73,15 @@ class ModifyJobPostingService(
             recruitStart,
             recruitEnd,
         )
+        // 기업이 연결된 공고의 기업명과 유형은 요청 값 대신 기업 정보를 따른다
+        company?.let(jobPosting::linkCompany)
         if (resolvedSource != null) {
-            jobPosting.updateSource(resolvedSource.source, resolvedSource.sourcePlatform, resolvedSource.externalUrl)
+            jobPosting.updateSource(
+                resolvedSource.source,
+                resolvedSource.sourcePlatform,
+                resolvedSource.externalUrl,
+                LocalDate.now(AppTimeZone.KST),
+            )
         }
 
         if (positionNames != null) {
