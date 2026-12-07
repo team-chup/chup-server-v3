@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.company.dto.CompanyDetailResponse
 import team.themoment.thup.domain.company.dto.CompanyResponse
 import team.themoment.thup.domain.company.dto.CompanySummaryResponse
 import team.themoment.thup.domain.company.service.CreateCompanyService
@@ -28,6 +29,7 @@ import team.themoment.thup.domain.company.service.ModifyCompanyService
 import team.themoment.thup.domain.company.service.QueryAdminCompaniesService
 import team.themoment.thup.domain.company.service.QueryCompaniesService
 import team.themoment.thup.domain.company.service.QueryCompanyLogoService
+import team.themoment.thup.domain.company.service.QueryCompanyService
 import team.themoment.thup.domain.job.entity.constant.CompanyType
 import java.time.Duration
 import java.time.LocalDate
@@ -36,6 +38,7 @@ import java.time.LocalDate
 @Tag(name = "Company", description = "기업 API")
 class CompanyController(
     private val queryCompaniesService: QueryCompaniesService,
+    private val queryCompanyService: QueryCompanyService,
     private val queryCompanyLogoService: QueryCompanyLogoService,
     private val queryAdminCompaniesService: QueryAdminCompaniesService,
     private val createCompanyService: CreateCompanyService,
@@ -60,6 +63,23 @@ class CompanyController(
         @RequestParam(required = false) q: String?,
         @RequestParam(required = false) type: CompanyType?,
     ): List<CompanySummaryResponse> = queryCompaniesService.execute(q, type)
+
+    @Operation(
+        summary = "기업 상세",
+        description =
+            "기업 정보와 이 기업에 연결된 공고(교내·외부 포함)를 조회합니다. " +
+                "recruitingJobs는 모집중 공고를 마감이 가까운 순으로, closedJobs는 마감된 공고를 최근에 마감한 순으로 반환합니다. " +
+                "mouStart와 mouEnd는 MOU 협약 기간이며, MOU 기업이 아니거나 입력하지 않았으면 null입니다.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "조회 성공"),
+        ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        ApiResponse(responseCode = "404", description = "기업을 찾을 수 없음"),
+    )
+    @GetMapping("/api/companies/{companyId}")
+    fun queryCompany(
+        @PathVariable companyId: Long,
+    ): CompanyDetailResponse = queryCompanyService.execute(companyId)
 
     @Operation(
         summary = "기업 로고 조회",

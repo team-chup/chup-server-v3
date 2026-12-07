@@ -1,0 +1,89 @@
+package team.themoment.thup.domain.company.service
+
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.DescribeSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.mockk
+import org.springframework.http.HttpStatus
+import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.company.repository.CompanyRepository
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
+import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
+import team.themoment.thup.domain.job.repository.JobPositionRepository
+import team.themoment.thup.domain.job.repository.JobPostingRepository
+import team.themoment.thup.support.company
+import team.themoment.thup.support.jobPosition
+import team.themoment.thup.support.jobPosting
+import java.time.LocalDate
+import java.util.Optional
+
+class QueryCompanyServiceTest :
+    DescribeSpec({
+        val companyRepository = mockk<CompanyRepository>()
+        val jobPostingRepository = mockk<JobPostingRepository>()
+        val jobPositionRepository = mockk<JobPositionRepository>()
+        val service = QueryCompanyService(companyRepository, jobPostingRepository, jobPositionRepository)
+
+        val today = LocalDate.now()
+        val mouStart = LocalDate.of(2026, 3, 1)
+        val mouEnd = LocalDate.of(2028, 2, 29)
+
+        beforeEach {
+            every { companyRepository.findById(5L) } returns
+                Optional.of(company(id = 5L, mouStart = mouStart, mouEnd = mouEnd))
+            every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
+            every { jobPositionRepository.findAllByJobPostingIdIn(any()) } returns emptyList()
+        }
+
+        describe("기업 상세 조회") {
+            it("기업 정보와 협약 기간을 반환하고, 공고가 없으면 빈 목록을 반환한다") {
+                val response = service.execute(5L)
+
+                response.name shouldBe "더모먼트"
+                response.introduction shouldBe "기업 소개"
+                response.homepageUrl shouldBe "https://themoment.team"
+                response.mouStart shouldBe mouStart
+                response.mouEnd shouldBe mouEnd
+                response.recruitingJobs.shouldBeEmpty()
+                response.closedJobs.shouldBeEmpty()
+            }
+
+            it("교내·외부 공고를 모집중은 마감이 가까운 순, 마감은 최근 마감 순으로 나눈다") {
+                val later = jobPosting(id = 1L, recruitEnd = today.plusDays(9))
+                val sooner = jobPosting(id = 2L, recruitEnd = today.plusDays(2), source = JobPostingSource.EXTERNAL)
+                val oldClosed = jobPosting(id = 3L, recruitEnd = today.minusDays(30), status = JobPostingStatus.CLOSED)
+                val recentClosed =
+                    jobPosting(
+                        id = 4L,
+                        recruitEnd = today.minusDays(1),
+                        status = JobPostingStatus.CLOSED,
+                        source = JobPostingSource.EXTERNAL,
+                    )
+                every { jobPostingRepository.findAllByCompanyId(5L) } returns listOf(later, sooner, oldClosed, recentClosed)
+                every { jobPositionRepository.findAllByJobPostingIdIn(listOf(1L, 2L, 3L, 4L)) } returns
+                    listOf(jobPosition(100L, sooner, "백엔드"), jobPosition(101L, oldClosed, "프론트엔드"))
+
+                val response = service.execute(5L)
+
+                response.recruitingJobs.map { it.id } shouldContainExactly listOf(2L, 1L)
+                response.closedJobs.map { it.id } shouldContainExactly listOf(4L, 3L)
+                response.recruitingJobs
+                    .first()
+                    .positions
+                    .map { it.name } shouldContainExactly listOf("백엔드")
+                response.closedJobs
+                    .last()
+                    .positions
+                    .map { it.name } shouldContainExactly listOf("프론트엔드")
+            }
+
+            it("없는 기업이면 404를 반환한다") {
+                every { companyRepository.findById(404L) } returns Optional.empty()
+
+                shouldThrow<ExpectedException> { service.execute(404L) }.statusCode shouldBe HttpStatus.NOT_FOUND
+            }
+        }
+    })
