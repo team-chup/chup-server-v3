@@ -96,6 +96,7 @@ sdk:
       - "/v3/api-docs/**"
       - "/swagger-ui/**"
       - "/api/auth/datagsm/callback"
+      # 신청자 목록 응답에 학번·이메일·전화번호가 담겨 있어 로그에 남기지 않는다
       - "/api/admin/programs/*/applicants"
       - "/api/admin/programs/*/applicants/**"
 

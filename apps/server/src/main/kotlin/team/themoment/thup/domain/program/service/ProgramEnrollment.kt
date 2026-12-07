@@ -30,9 +30,12 @@ class ProgramEnrollment(
         if (applications.existsByProgramIdAndUserId(requireNotNull(program.id), requireNotNull(student.id))) {
             throw ExpectedException("이미 신청한 프로그램입니다.", HttpStatus.CONFLICT)
         }
-        requireAvailableSeat(program)
+        if (status == ProgramApplicationStatus.CONFIRMED) {
+            program.enroll()
+        } else {
+            program.requireAvailableSeat()
+        }
         val application = ProgramApplicationJpaEntity(program, student, status)
-        if (status == ProgramApplicationStatus.CONFIRMED) program.increaseEnrolledCount()
         return applications.save(application)
     }
 
@@ -46,15 +49,8 @@ class ProgramEnrollment(
         }
         val program = application.program
         if (status == ProgramApplicationStatus.CONFIRMED) {
-            requireAvailableSeat(program)
-            program.increaseEnrolledCount()
+            program.enroll()
         }
         application.recordSelection(status)
-    }
-
-    private fun requireAvailableSeat(program: ProgramJpaEntity) {
-        if (program.isFull) {
-            throw ExpectedException("정원이 마감된 프로그램입니다.", HttpStatus.CONFLICT)
-        }
     }
 }
