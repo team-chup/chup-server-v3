@@ -1,10 +1,10 @@
 package team.themoment.thup.domain.job.dto
 
 import team.themoment.thup.domain.company.entity.CompanyJpaEntity
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource

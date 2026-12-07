@@ -1,8 +1,8 @@
 package team.themoment.thup.domain.company.dto
 
 import team.themoment.thup.domain.company.entity.CompanyJpaEntity
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.util.CompanyLogoUrl
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import java.time.LocalDateTime
 
 data class CompanyResponse(

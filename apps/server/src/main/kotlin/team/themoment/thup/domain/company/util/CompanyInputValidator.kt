@@ -2,7 +2,7 @@ package team.themoment.thup.domain.company.util
 
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
-import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.global.util.HttpUrlValidator
 
 /**

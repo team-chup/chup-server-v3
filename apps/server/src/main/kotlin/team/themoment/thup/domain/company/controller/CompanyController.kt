@@ -21,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.company.dto.CompanyResponse
 import team.themoment.thup.domain.company.dto.CompanySummaryResponse
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.service.CreateCompanyService
 import team.themoment.thup.domain.company.service.DeleteCompanyLogoService
 import team.themoment.thup.domain.company.service.ModifyCompanyLogoService
@@ -28,7 +29,6 @@ import team.themoment.thup.domain.company.service.ModifyCompanyService
 import team.themoment.thup.domain.company.service.QueryAdminCompaniesService
 import team.themoment.thup.domain.company.service.QueryCompaniesService
 import team.themoment.thup.domain.company.service.QueryCompanyLogoService
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import java.time.Duration
 
 @RestController

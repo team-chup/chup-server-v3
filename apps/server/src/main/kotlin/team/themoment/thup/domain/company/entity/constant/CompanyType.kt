@@ -1,4 +1,4 @@
-package team.themoment.thup.domain.job.entity.constant
+package team.themoment.thup.domain.company.entity.constant
 
 enum class CompanyType {
     MOU, // MOU 체결 기업
