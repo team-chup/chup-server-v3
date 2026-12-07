@@ -40,6 +40,28 @@ class CompanyJpaEntity(
     var createdAt: LocalDateTime? = null
         protected set
 
+    // 로고는 정보 수정과 별개로 파일 업로드로만 바꾼다
+    @Column(name = "logo_key", length = 255)
+    var logoKey: String? = null
+        protected set
+
+    @Column(name = "logo_content_type", length = 50)
+    var logoContentType: String? = null
+        protected set
+
+    fun changeLogo(
+        logoKey: String,
+        logoContentType: String,
+    ) {
+        this.logoKey = logoKey
+        this.logoContentType = logoContentType
+    }
+
+    fun removeLogo() {
+        logoKey = null
+        logoContentType = null
+    }
+
     fun update(
         name: String,
         type: CompanyType,
