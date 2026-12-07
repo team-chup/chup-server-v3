@@ -11,6 +11,8 @@ import team.themoment.thup.domain.dashboard.dto.response.StudentDashboardResDto
 import team.themoment.thup.domain.dashboard.dto.response.UpcomingProgramResDto
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.repository.JobPostingRepository
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
+import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
 import team.themoment.thup.global.security.userId
 import team.themoment.thup.global.time.AppTimeZone
@@ -22,6 +24,7 @@ class QueryStudentDashboardService(
     private val jobPostingRepository: JobPostingRepository,
     private val applicationRepository: ApplicationRepository,
     private val programRepository: ProgramRepository,
+    private val programApplicationRepository: ProgramApplicationRepository,
 ) {
     @Transactional(readOnly = true)
     fun execute(user: OAuth2User): StudentDashboardResDto {
@@ -50,9 +53,22 @@ class QueryStudentDashboardService(
                     )
                 }.toList()
 
+        val programs =
+            programRepository.findAllByStatusAndStartAtGreaterThanEqualOrderByStartAtAsc(
+                ProgramStatus.OPEN,
+                now,
+                Limit.of(UPCOMING_PROGRAM_LIMIT),
+            )
+        val applicationStatusByProgramId =
+            if (programs.isEmpty()) {
+                emptyMap()
+            } else {
+                programApplicationRepository
+                    .findAllByUserIdAndProgramIdIn(userId, programs.mapNotNull { it.id })
+                    .associate { it.program.id to it.status }
+            }
         val upcomingPrograms =
-            programRepository
-                .findAllByStartAtGreaterThanEqualOrderByStartAtAsc(now, Limit.of(UPCOMING_PROGRAM_LIMIT))
+            programs
                 .map { program ->
                     UpcomingProgramResDto(
                         id = program.id,
@@ -61,6 +77,9 @@ class QueryStudentDashboardService(
                         dDay = ChronoUnit.DAYS.between(today, program.startAt.toLocalDate()),
                         capacity = program.capacity,
                         remainingSeats = program.remainingSeats,
+                        selectionType = program.selectionType,
+                        applied = program.id in applicationStatusByProgramId,
+                        applicationStatus = applicationStatusByProgramId[program.id],
                     )
                 }
 

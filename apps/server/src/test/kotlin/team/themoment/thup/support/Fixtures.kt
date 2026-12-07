@@ -12,6 +12,8 @@ import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
+import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.user.entity.UserJpaEntity
 import team.themoment.thup.domain.user.entity.constant.Role
 import java.time.LocalDate
@@ -69,12 +71,16 @@ fun program(
     startAt: LocalDateTime = LocalDateTime.now().plusDays(3),
     capacity: Int = 20,
     enrolledCount: Int = 0,
+    selectionType: ProgramSelectionType = ProgramSelectionType.FIRST_COME,
+    status: ProgramStatus = ProgramStatus.OPEN,
 ): ProgramJpaEntity =
     ProgramJpaEntity(
         title = title,
         startAt = startAt,
         capacity = capacity,
+        selectionType = selectionType,
         enrolledCount = enrolledCount,
+        status = status,
     ).withId(id)
 
 fun jobPosition(

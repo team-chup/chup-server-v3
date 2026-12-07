@@ -1,6 +1,5 @@
 package team.themoment.thup.domain.program.service
 
-import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -20,15 +19,14 @@ class ModifyProgramService(
         title: String?,
         startAt: LocalDateTime?,
         capacity: Int?,
-        enrolledCount: Int?,
     ): ProgramResponse {
+        // 수정 중에 신청이 들어와 정원보다 신청 인원이 많아지지 않도록 신청과 같은 잠금을 건다
         val program =
-            programRepository.findByIdOrNull(programId)
+            programRepository.findByIdForUpdate(programId)
                 ?: throw ExpectedException("프로그램을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
 
-        // 신청 인원을 생략하면 0으로 덮어쓰지 않고 기존 값을 유지한다
-        val input = ProgramInputValidator.validate(title, startAt, capacity, enrolledCount ?: program.enrolledCount)
-        program.update(input.title, input.startAt, input.capacity, input.enrolledCount)
+        val input = ProgramInputValidator.validate(title, startAt, capacity, program.enrolledCount)
+        program.update(input.title, input.startAt, input.capacity)
 
         return ProgramResponse.from(program)
     }

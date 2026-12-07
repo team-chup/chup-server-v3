@@ -12,6 +12,8 @@ import team.themoment.thup.domain.application.entity.constant.ApplicationStatus
 import team.themoment.thup.domain.dashboard.dto.response.RecommendedJobResDto
 import team.themoment.thup.domain.dashboard.dto.response.UpcomingProgramResDto
 import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
+import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.user.controller.AdminUserController
 import team.themoment.thup.domain.user.entity.UserJpaEntity
 import team.themoment.thup.domain.user.entity.constant.Role
@@ -50,6 +52,9 @@ class JsonContractTest :
                             dDay = 5L,
                             capacity = 20,
                             remainingSeats = 7,
+                            selectionType = ProgramSelectionType.FIRST_COME,
+                            applied = true,
+                            applicationStatus = ProgramApplicationStatus.CONFIRMED,
                         ),
                     )
 
@@ -57,6 +62,7 @@ class JsonContractTest :
                 json.keys shouldNotContain "dday"
                 json["dDay"] shouldBe 5
                 json["remainingSeats"] shouldBe 7
+                json["applied"] shouldBe true
             }
 
             it("AdminApplicantResponse는 isExternal 키를 사용한다") {
