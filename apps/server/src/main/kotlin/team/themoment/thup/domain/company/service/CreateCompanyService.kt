@@ -9,10 +9,12 @@ import team.themoment.thup.domain.company.entity.CompanyJpaEntity
 import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.company.util.CompanyInputValidator
 import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.job.repository.JobPostingRepository
 
 @Service
 class CreateCompanyService(
     private val companyRepository: CompanyRepository,
+    private val jobPostingRepository: JobPostingRepository,
 ) {
     @Transactional
     fun execute(
@@ -35,6 +37,10 @@ class CreateCompanyService(
                     homepageUrl = input.homepageUrl,
                 ),
             )
+
+        // 기업을 등록하기 전에 같은 기업명으로 올린 공고를 이 기업의 공고로 연결한다
+        jobPostingRepository.findAllByCompanyIsNullAndCompanyName(saved.name).forEach { it.linkCompany(saved) }
+
         return CompanyResponse.from(saved)
     }
 }

@@ -20,7 +20,7 @@ class CompanyServiceTest :
     DescribeSpec({
         val companyRepository = mockk<CompanyRepository>()
         val jobPostingRepository = mockk<JobPostingRepository>()
-        val createService = CreateCompanyService(companyRepository)
+        val createService = CreateCompanyService(companyRepository, jobPostingRepository)
         val modifyService = ModifyCompanyService(companyRepository, jobPostingRepository)
 
         beforeEach {
@@ -30,6 +30,7 @@ class CompanyServiceTest :
             every { companyRepository.save(any()) } answers { firstArg() }
             every { companyRepository.findById(5L) } answers { Optional.of(company(id = 5L)) }
             every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
+            every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName(any()) } returns emptyList()
         }
 
         describe("기업 등록") {
@@ -60,6 +61,16 @@ class CompanyServiceTest :
                 shouldThrow<ExpectedException> {
                     createService.execute("더모먼트", CompanyType.MOU, null, null)
                 }.statusCode shouldBe HttpStatus.CONFLICT
+            }
+
+            it("기업명이 같고 아직 연결되지 않은 공고를 이 기업에 연결한다") {
+                val posting = jobPosting(companyType = CompanyType.GENERAL)
+                every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName("더모먼트") } returns listOf(posting)
+
+                createService.execute(" 더모먼트 ", CompanyType.MOU, null, null)
+
+                posting.company?.name shouldBe "더모먼트"
+                posting.companyType shouldBe CompanyType.MOU
             }
         }
 
