@@ -7,6 +7,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.apache.poi.xssf.usermodel.XSSFWorkbook
+import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockMultipartFile
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.dto.ProgramApplicantResponse
@@ -63,6 +64,23 @@ class ProgramFilesTest :
             val file = MockMultipartFile("attachments", "new.txt", "text/plain", byteArrayOf(1))
             shouldThrow<ExpectedException> { service.replace(target, emptySet(), listOf(file)) }
 
+            verify(exactly = 0) { storage.store(any(), any()) }
+        }
+
+        test("지원하지 않는 형식이 섞인 요청은 첨부파일을 변경하기 전에 거부한다") {
+            val repository = mockk<ProgramAttachmentRepository>()
+            val storage = mockk<FileStorageService>()
+            val target = program(id = 30L)
+            val existing = ProgramAttachmentJpaEntity(target, "existing.pdf", "existing-key", 1).withId(1L)
+            every { repository.findAllByProgramIdOrderByIdAsc(30L) } returns listOf(existing)
+
+            val service = ProgramAttachments(repository, storage)
+            val pdf = MockMultipartFile("attachments", "new.pdf", "application/pdf", byteArrayOf(1))
+            val html = MockMultipartFile("attachments", "new.html", "text/html", byteArrayOf(1))
+            val exception = shouldThrow<ExpectedException> { service.replace(target, setOf(1L), listOf(pdf, html)) }
+
+            exception.statusCode shouldBe HttpStatus.BAD_REQUEST
+            verify(exactly = 0) { repository.deleteAll(any<Iterable<ProgramAttachmentJpaEntity>>()) }
             verify(exactly = 0) { storage.store(any(), any()) }
         }
     })

@@ -6,6 +6,7 @@ import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.job.util.AttachmentFileTypeResolver
 import team.themoment.thup.domain.program.dto.ProgramAttachmentResponse
 import team.themoment.thup.domain.program.entity.ProgramAttachmentJpaEntity
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
@@ -48,6 +49,7 @@ class ProgramAttachments(
         if (files.any { it.isEmpty || it.size > MAX_SIZE || (it.originalFilename?.length ?: 0) > 255 }) {
             throw ExpectedException("첨부파일의 크기 또는 이름이 올바르지 않습니다.", HttpStatus.BAD_REQUEST)
         }
+        files.forEach { AttachmentFileTypeResolver.resolve(it) }
         remove(removed)
         val added =
             files.map { file ->
