@@ -13,11 +13,11 @@ import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockMultipartFile
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.application.repository.ApplicationRepository
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.job.entity.AttachmentJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.constant.AttachmentFileType
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource

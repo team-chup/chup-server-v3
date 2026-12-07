@@ -7,10 +7,11 @@ import io.mockk.clearAllMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.repository.CompanyRepository
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosting
@@ -28,7 +29,7 @@ class CompanyServiceTest :
             clearAllMocks(answers = false)
             every { companyRepository.existsByName(any()) } returns false
             every { companyRepository.existsByNameAndIdNot(any(), any()) } returns false
-            every { companyRepository.save(any()) } answers { firstArg() }
+            every { companyRepository.saveAndFlush(any()) } answers { firstArg() }
             every { companyRepository.findById(5L) } answers { Optional.of(company(id = 5L)) }
             every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
             every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName(any()) } returns emptyList()
@@ -53,11 +54,19 @@ class CompanyServiceTest :
                 ).forEach { create ->
                     shouldThrow<ExpectedException> { create() }.statusCode shouldBe HttpStatus.BAD_REQUEST
                 }
-                verify(exactly = 0) { companyRepository.save(any()) }
+                verify(exactly = 0) { companyRepository.saveAndFlush(any()) }
             }
 
             it("이미 등록된 기업명이면 409를 반환한다") {
                 every { companyRepository.existsByName("더모먼트") } returns true
+
+                shouldThrow<ExpectedException> {
+                    createService.execute("더모먼트", CompanyType.MOU, null, null, null, null)
+                }.statusCode shouldBe HttpStatus.CONFLICT
+            }
+
+            it("중복 확인을 통과한 뒤 DB 유니크 제약에 걸려도 409를 반환한다") {
+                every { companyRepository.saveAndFlush(any()) } throws DataIntegrityViolationException("duplicate")
 
                 shouldThrow<ExpectedException> {
                     createService.execute("더모먼트", CompanyType.MOU, null, null, null, null)
@@ -96,7 +105,7 @@ class CompanyServiceTest :
                 ).forEach { create ->
                     shouldThrow<ExpectedException> { create() }.statusCode shouldBe HttpStatus.BAD_REQUEST
                 }
-                verify(exactly = 0) { companyRepository.save(any()) }
+                verify(exactly = 0) { companyRepository.saveAndFlush(any()) }
             }
         }
 
@@ -153,6 +162,14 @@ class CompanyServiceTest :
 
             it("다른 기업이 쓰는 이름이면 409를 반환한다") {
                 every { companyRepository.existsByNameAndIdNot("다른 기업", 5L) } returns true
+
+                shouldThrow<ExpectedException> {
+                    modifyService.execute(5L, "다른 기업", null, null, null, null, null)
+                }.statusCode shouldBe HttpStatus.CONFLICT
+            }
+
+            it("중복 확인을 통과한 뒤 DB 유니크 제약에 걸려도 409를 반환한다") {
+                every { companyRepository.saveAndFlush(any()) } throws DataIntegrityViolationException("duplicate")
 
                 shouldThrow<ExpectedException> {
                     modifyService.execute(5L, "다른 기업", null, null, null, null, null)
