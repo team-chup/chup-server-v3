@@ -30,6 +30,7 @@ import team.themoment.thup.domain.company.service.QueryCompaniesService
 import team.themoment.thup.domain.company.service.QueryCompanyLogoService
 import team.themoment.thup.domain.job.entity.constant.CompanyType
 import java.time.Duration
+import java.time.LocalDate
 
 @RestController
 @Tag(name = "Company", description = "기업 API")
@@ -107,11 +108,12 @@ class CompanyController(
         description =
             "기업 정보를 등록합니다. name(최대 100자, 중복 불가)과 type은 필수이고, " +
                 "introduction(최대 2000자)과 homepageUrl(http(s), 최대 500자)은 선택입니다. " +
+                "협약 기간 mouStart와 mouEnd(yyyy-MM-dd)는 type이 MOU일 때만 함께 보낼 수 있습니다. " +
                 "기업이 연결되지 않은 공고 중 기업명이 같은 공고는 이 기업에 자동으로 연결하고, 공고의 기업 유형도 기업 정보를 따릅니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "등록 성공"),
-        ApiResponse(responseCode = "400", description = "필수값 누락, 길이 초과 또는 잘못된 홈페이지 주소"),
+        ApiResponse(responseCode = "400", description = "필수값 누락, 길이 초과, 잘못된 홈페이지 주소 또는 협약 기간"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         ApiResponse(responseCode = "403", description = "권한 없음"),
         ApiResponse(responseCode = "409", description = "이미 등록된 기업명"),
@@ -119,17 +121,26 @@ class CompanyController(
     @PostMapping("/api/admin/companies")
     fun createCompany(
         @RequestBody request: CompanyRequest,
-    ): CompanyResponse = createCompanyService.execute(request.name, request.type, request.introduction, request.homepageUrl)
+    ): CompanyResponse =
+        createCompanyService.execute(
+            request.name,
+            request.type,
+            request.introduction,
+            request.homepageUrl,
+            request.mouStart,
+            request.mouEnd,
+        )
 
     @Operation(
         summary = "기업 수정",
         description =
             "기업 정보를 수정합니다. 생략한 값은 유지하며, introduction과 homepageUrl은 빈 문자열을 보내면 지웁니다. " +
+                "협약 기간(mouStart, mouEnd)은 MOU 기업만 바꿀 수 있고, MOU가 아닌 유형으로 바꾸면 지웁니다. " +
                 "기업명과 유형을 바꾸면 이 기업에 연결된 공고에도 반영합니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "수정 성공"),
-        ApiResponse(responseCode = "400", description = "빈 기업명, 길이 초과 또는 잘못된 홈페이지 주소"),
+        ApiResponse(responseCode = "400", description = "빈 기업명, 길이 초과, 잘못된 홈페이지 주소 또는 협약 기간"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         ApiResponse(responseCode = "403", description = "권한 없음"),
         ApiResponse(responseCode = "404", description = "기업을 찾을 수 없음"),
@@ -139,7 +150,16 @@ class CompanyController(
     fun modifyCompany(
         @PathVariable companyId: Long,
         @RequestBody request: CompanyRequest,
-    ): CompanyResponse = modifyCompanyService.execute(companyId, request.name, request.type, request.introduction, request.homepageUrl)
+    ): CompanyResponse =
+        modifyCompanyService.execute(
+            companyId,
+            request.name,
+            request.type,
+            request.introduction,
+            request.homepageUrl,
+            request.mouStart,
+            request.mouEnd,
+        )
 
     @Operation(
         summary = "기업 로고 등록·교체",
@@ -176,5 +196,7 @@ class CompanyController(
         val type: CompanyType?,
         val introduction: String?,
         val homepageUrl: String?,
+        val mouStart: LocalDate?,
+        val mouEnd: LocalDate?,
     )
 }

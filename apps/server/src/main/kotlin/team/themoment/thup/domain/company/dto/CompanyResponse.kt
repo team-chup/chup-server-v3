@@ -3,6 +3,7 @@ package team.themoment.thup.domain.company.dto
 import team.themoment.thup.domain.company.entity.CompanyJpaEntity
 import team.themoment.thup.domain.company.util.CompanyLogoUrl
 import team.themoment.thup.domain.job.entity.constant.CompanyType
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 data class CompanyResponse(
@@ -11,6 +12,8 @@ data class CompanyResponse(
     val type: CompanyType,
     val introduction: String?,
     val homepageUrl: String?,
+    val mouStart: LocalDate?,
+    val mouEnd: LocalDate?,
     val logoUrl: String?,
     val createdAt: LocalDateTime?,
 ) {
@@ -22,6 +25,8 @@ data class CompanyResponse(
                 type = company.type,
                 introduction = company.introduction,
                 homepageUrl = company.homepageUrl,
+                mouStart = company.mouStart,
+                mouEnd = company.mouEnd,
                 logoUrl = CompanyLogoUrl.of(company),
                 createdAt = company.createdAt,
             )

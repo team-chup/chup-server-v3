@@ -14,6 +14,7 @@ import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosting
+import java.time.LocalDate
 import java.util.Optional
 
 class CompanyServiceTest :
@@ -35,7 +36,7 @@ class CompanyServiceTest :
 
         describe("기업 등록") {
             it("앞뒤 공백을 지우고, 비어 있는 선택 값은 null로 저장한다") {
-                val response = createService.execute(" 더모먼트 ", CompanyType.MOU, "  ", "")
+                val response = createService.execute(" 더모먼트 ", CompanyType.MOU, "  ", "", null, null)
 
                 response.name shouldBe "더모먼트"
                 response.type shouldBe CompanyType.MOU
@@ -45,10 +46,10 @@ class CompanyServiceTest :
 
             it("기업명이나 유형이 없거나, 홈페이지가 http(s) 주소가 아니면 400을 반환한다") {
                 listOf(
-                    { createService.execute(" ", CompanyType.MOU, null, null) },
-                    { createService.execute("더모먼트", null, null, null) },
-                    { createService.execute("더모먼트", CompanyType.MOU, "가".repeat(2001), null) },
-                    { createService.execute("더모먼트", CompanyType.MOU, null, "javascript:alert(1)") },
+                    { createService.execute(" ", CompanyType.MOU, null, null, null, null) },
+                    { createService.execute("더모먼트", null, null, null, null, null) },
+                    { createService.execute("더모먼트", CompanyType.MOU, "가".repeat(2001), null, null, null) },
+                    { createService.execute("더모먼트", CompanyType.MOU, null, "javascript:alert(1)", null, null) },
                 ).forEach { create ->
                     shouldThrow<ExpectedException> { create() }.statusCode shouldBe HttpStatus.BAD_REQUEST
                 }
@@ -59,7 +60,7 @@ class CompanyServiceTest :
                 every { companyRepository.existsByName("더모먼트") } returns true
 
                 shouldThrow<ExpectedException> {
-                    createService.execute("더모먼트", CompanyType.MOU, null, null)
+                    createService.execute("더모먼트", CompanyType.MOU, null, null, null, null)
                 }.statusCode shouldBe HttpStatus.CONFLICT
             }
 
@@ -67,16 +68,72 @@ class CompanyServiceTest :
                 val posting = jobPosting(companyType = CompanyType.GENERAL)
                 every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName("더모먼트") } returns listOf(posting)
 
-                createService.execute(" 더모먼트 ", CompanyType.MOU, null, null)
+                createService.execute(" 더모먼트 ", CompanyType.MOU, null, null, null, null)
 
                 posting.company?.name shouldBe "더모먼트"
                 posting.companyType shouldBe CompanyType.MOU
             }
         }
 
+        describe("기업 등록 - 협약 기간") {
+            val start = LocalDate.of(2026, 3, 1)
+            val end = LocalDate.of(2028, 2, 29)
+
+            it("MOU 기업은 협약 기간을 저장하고, 시작일과 종료일이 같아도 된다") {
+                val response = createService.execute("더모먼트", CompanyType.MOU, null, null, start, end)
+                response.mouStart shouldBe start
+                response.mouEnd shouldBe end
+
+                createService.execute("더모먼트", CompanyType.MOU, null, null, start, start).mouEnd shouldBe start
+            }
+
+            it("MOU 기업이 아니거나, 한쪽 날짜만 있거나, 종료일이 시작일보다 빠르면 400을 반환한다") {
+                listOf(
+                    { createService.execute("더모먼트", CompanyType.GENERAL, null, null, start, end) },
+                    { createService.execute("더모먼트", CompanyType.MOU, null, null, start, null) },
+                    { createService.execute("더모먼트", CompanyType.MOU, null, null, null, end) },
+                    { createService.execute("더모먼트", CompanyType.MOU, null, null, end, start) },
+                ).forEach { create ->
+                    shouldThrow<ExpectedException> { create() }.statusCode shouldBe HttpStatus.BAD_REQUEST
+                }
+                verify(exactly = 0) { companyRepository.save(any()) }
+            }
+        }
+
+        describe("기업 수정 - 협약 기간") {
+            val start = LocalDate.of(2026, 3, 1)
+            val end = LocalDate.of(2028, 2, 29)
+
+            beforeEach {
+                every { companyRepository.findById(5L) } answers { Optional.of(company(id = 5L, mouStart = start, mouEnd = end)) }
+            }
+
+            it("생략한 날짜는 유지하므로 종료일만 보내 협약을 연장할 수 있다") {
+                val extended = end.plusYears(1)
+
+                val response = modifyService.execute(5L, null, null, null, null, null, extended)
+
+                response.mouStart shouldBe start
+                response.mouEnd shouldBe extended
+            }
+
+            it("MOU가 아닌 유형으로 바꾸면 협약 기간을 지운다") {
+                val response = modifyService.execute(5L, null, CompanyType.GENERAL, null, null, null, null)
+
+                response.mouStart shouldBe null
+                response.mouEnd shouldBe null
+            }
+
+            it("MOU가 아닌 유형으로 바꾸면서 협약 기간을 보내면 400을 반환한다") {
+                shouldThrow<ExpectedException> {
+                    modifyService.execute(5L, null, CompanyType.GENERAL, null, null, start, end)
+                }.statusCode shouldBe HttpStatus.BAD_REQUEST
+            }
+        }
+
         describe("기업 수정") {
             it("생략한 값은 유지하고 빈 문자열은 지운다") {
-                val response = modifyService.execute(5L, null, null, null, "")
+                val response = modifyService.execute(5L, null, null, null, "", null, null)
 
                 response.name shouldBe "더모먼트"
                 response.type shouldBe CompanyType.MOU
@@ -88,7 +145,7 @@ class CompanyServiceTest :
                 val posting = jobPosting(companyType = CompanyType.MOU)
                 every { jobPostingRepository.findAllByCompanyId(5L) } returns listOf(posting)
 
-                modifyService.execute(5L, "새 이름", CompanyType.GENERAL, null, null)
+                modifyService.execute(5L, "새 이름", CompanyType.GENERAL, null, null, null, null)
 
                 posting.companyName shouldBe "새 이름"
                 posting.companyType shouldBe CompanyType.GENERAL
@@ -98,7 +155,7 @@ class CompanyServiceTest :
                 every { companyRepository.existsByNameAndIdNot("다른 기업", 5L) } returns true
 
                 shouldThrow<ExpectedException> {
-                    modifyService.execute(5L, "다른 기업", null, null, null)
+                    modifyService.execute(5L, "다른 기업", null, null, null, null, null)
                 }.statusCode shouldBe HttpStatus.CONFLICT
             }
 
@@ -106,7 +163,7 @@ class CompanyServiceTest :
                 every { companyRepository.findById(404L) } returns Optional.empty()
 
                 shouldThrow<ExpectedException> {
-                    modifyService.execute(404L, "이름", null, null, null)
+                    modifyService.execute(404L, "이름", null, null, null, null, null)
                 }.statusCode shouldBe HttpStatus.NOT_FOUND
             }
         }

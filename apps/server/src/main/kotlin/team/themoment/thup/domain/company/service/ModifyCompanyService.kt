@@ -10,6 +10,7 @@ import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.company.util.CompanyInputValidator
 import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.repository.JobPostingRepository
+import java.time.LocalDate
 
 @Service
 class ModifyCompanyService(
@@ -23,23 +24,31 @@ class ModifyCompanyService(
         type: CompanyType?,
         introduction: String?,
         homepageUrl: String?,
+        mouStart: LocalDate?,
+        mouEnd: LocalDate?,
     ): CompanyResponse {
         val company =
             companyRepository.findByIdOrNull(companyId)
                 ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
 
+        val newType = type ?: company.type
+        // MOU가 아닌 유형으로 바꾸면 기존 협약 기간은 이어받지 않고 지운다
+        val keepsMouPeriod = newType == CompanyType.MOU
+
         // 생략한 값은 유지하고, 빈 문자열을 보내면 지운다
         val input =
             CompanyInputValidator.validate(
                 name ?: company.name,
-                type ?: company.type,
+                newType,
                 introduction ?: company.introduction,
                 homepageUrl ?: company.homepageUrl,
+                mouStart ?: company.mouStart.takeIf { keepsMouPeriod },
+                mouEnd ?: company.mouEnd.takeIf { keepsMouPeriod },
             )
         if (companyRepository.existsByNameAndIdNot(input.name, companyId)) {
             throw ExpectedException("이미 등록된 기업입니다.", HttpStatus.CONFLICT)
         }
-        company.update(input.name, input.type, input.introduction, input.homepageUrl)
+        company.update(input.name, input.type, input.introduction, input.homepageUrl, input.mouStart, input.mouEnd)
 
         // 공고는 목록 검색·필터용으로 기업명과 유형을 복사해 두므로 함께 맞춘다
         jobPostingRepository.findAllByCompanyId(companyId).forEach { it.linkCompany(company) }

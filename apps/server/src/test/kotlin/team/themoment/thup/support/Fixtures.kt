@@ -76,12 +76,16 @@ fun company(
     type: CompanyType = CompanyType.MOU,
     introduction: String? = "기업 소개",
     homepageUrl: String? = "https://themoment.team",
+    mouStart: LocalDate? = null,
+    mouEnd: LocalDate? = null,
 ): CompanyJpaEntity =
     CompanyJpaEntity(
         name = name,
         type = type,
         introduction = introduction,
         homepageUrl = homepageUrl,
+        mouStart = mouStart,
+        mouEnd = mouEnd,
     ).withId(id)
 
 fun program(

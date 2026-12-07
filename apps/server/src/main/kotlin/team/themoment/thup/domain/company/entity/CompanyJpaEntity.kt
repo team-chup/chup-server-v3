@@ -11,6 +11,7 @@ import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import org.hibernate.annotations.CreationTimestamp
 import team.themoment.thup.domain.job.entity.constant.CompanyType
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Entity
@@ -28,6 +29,11 @@ class CompanyJpaEntity(
     var introduction: String? = null,
     @Column(name = "homepage_url", length = 500)
     var homepageUrl: String? = null,
+    // MOU 협약 기간. MOU 기업이 아니거나 아직 입력하지 않았으면 둘 다 null이다
+    @Column(name = "mou_start")
+    var mouStart: LocalDate? = null,
+    @Column(name = "mou_end")
+    var mouEnd: LocalDate? = null,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -67,10 +73,14 @@ class CompanyJpaEntity(
         type: CompanyType,
         introduction: String?,
         homepageUrl: String?,
+        mouStart: LocalDate?,
+        mouEnd: LocalDate?,
     ) {
         this.name = name
         this.type = type
         this.introduction = introduction
         this.homepageUrl = homepageUrl
+        this.mouStart = mouStart
+        this.mouEnd = mouEnd
     }
 }
