@@ -1,5 +1,6 @@
 package team.themoment.thup.domain.company.service
 
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
@@ -40,6 +41,12 @@ class ModifyCompanyService(
             throw ExpectedException("이미 등록된 기업입니다.", HttpStatus.CONFLICT)
         }
         company.update(input.name, input.type, input.introduction, input.homepageUrl)
+        try {
+            companyRepository.saveAndFlush(company)
+        } catch (e: DataIntegrityViolationException) {
+            // 같은 이름이 동시에 저장되면 위 중복 확인을 통과하고 DB 유니크 제약에서 걸린다
+            throw ExpectedException("이미 등록된 기업입니다.", HttpStatus.CONFLICT)
+        }
 
         // 공고는 목록 검색·필터용으로 기업명과 유형을 복사해 두므로 함께 맞춘다
         jobPostingRepository.findAllByCompanyId(companyId).forEach { it.linkCompany(company) }
