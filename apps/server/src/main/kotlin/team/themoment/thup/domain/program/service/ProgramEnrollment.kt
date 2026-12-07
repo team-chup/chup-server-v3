@@ -23,8 +23,8 @@ class ProgramEnrollment(
         if (student.role != Role.STUDENT) {
             throw ExpectedException("학생만 프로그램에 신청할 수 있습니다.", HttpStatus.FORBIDDEN)
         }
-        val grades = program.details.grades()
-        if (grades.isNotEmpty() && student.grade !in grades) {
+        val grades = program.details.targetGrades
+        if (grades != null && student.grade !in grades) {
             throw ExpectedException("프로그램 대상 학년에 해당하지 않습니다.", HttpStatus.FORBIDDEN)
         }
         if (applications.existsByProgramIdAndUserId(requireNotNull(program.id), requireNotNull(student.id))) {

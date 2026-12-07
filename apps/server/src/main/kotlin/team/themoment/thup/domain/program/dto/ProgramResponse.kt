@@ -47,7 +47,7 @@ data class ProgramResponse(
                 location = program.details.location,
                 applicationStartAt = program.details.applicationStartAt,
                 applicationEndAt = program.details.applicationEndAt,
-                targetGrades = program.details.grades(),
+                targetGrades = program.details.targetGrades.orEmpty(),
                 selectionType = program.selectionType,
                 status = program.status,
                 applicantCount = applicantCount,

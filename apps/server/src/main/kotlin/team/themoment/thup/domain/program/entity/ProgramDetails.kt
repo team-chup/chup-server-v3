@@ -1,6 +1,7 @@
 package team.themoment.thup.domain.program.entity
 
 import jakarta.persistence.Column
+import jakarta.persistence.Convert
 import jakarta.persistence.Embeddable
 import java.time.LocalDateTime
 
@@ -21,10 +22,9 @@ class ProgramDetails(
     @Column(name = "application_end_at")
     val applicationEndAt: LocalDateTime? = null,
     @Column(name = "target_grades", length = 5)
-    val targetGrades: String? = null,
-) {
-    fun grades(): List<Int> = targetGrades?.split(',')?.map(String::toInt).orEmpty()
-}
+    @Convert(converter = ProgramTargetGradesConverter::class)
+    val targetGrades: List<Int>? = null,
+)
 
 enum class ProgramAttendance {
     PRESENT,

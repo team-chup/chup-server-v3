@@ -49,7 +49,7 @@ data class ProgramWriteRequest(
                 if (targetGrades == null) {
                     previous.targetGrades
                 } else {
-                    targetGrades.sorted().joinToString(",").ifEmpty { null }
+                    targetGrades.sorted().takeIf { it.isNotEmpty() }
                 },
         )
     }

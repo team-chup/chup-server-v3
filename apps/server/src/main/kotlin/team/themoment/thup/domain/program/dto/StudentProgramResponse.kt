@@ -50,7 +50,7 @@ data class StudentProgramResponse(
                 speaker = program.details.speaker,
                 relatedCompany = program.details.relatedCompany,
                 location = program.details.location,
-                targetGrades = program.details.grades(),
+                targetGrades = program.details.targetGrades.orEmpty(),
                 attachments = attachments,
             )
     }
