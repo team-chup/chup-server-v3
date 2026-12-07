@@ -5,7 +5,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.job.dto.JobPostingSummaryResponse
+import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
@@ -21,6 +23,8 @@ class QueryJobPostingsService(
         position: String?,
         employmentType: EmploymentType?,
         sort: String?,
+        companyTypes: List<CompanyType>?,
+        source: JobPostingSource?,
     ): List<JobPostingSummaryResponse> {
         val jobPostings = jobPostingRepository.findAllByStatus(JobPostingStatus.RECRUITING)
 
@@ -31,9 +35,13 @@ class QueryJobPostingsService(
 
         val keyword = normalize(q)
         val positionFilter = normalize(position)
+        // 비어 있으면(전체 선택과 같음) 기업 유형으로 거르지 않는다
+        val companyTypeFilter = companyTypes.orEmpty().toSet()
 
-        var filtered =
+        val filtered =
             jobPostings
+                .filter { job -> source == null || job.source == source }
+                .filter { job -> companyTypeFilter.isEmpty() || job.companyType in companyTypeFilter }
                 .filter { job -> employmentType == null || job.employmentType == employmentType }
                 .filter { job ->
                     positionFilter == null ||
@@ -44,14 +52,19 @@ class QueryJobPostingsService(
                         positionsByJobId[job.id].orEmpty().any { it.name.lowercase().contains(keyword) }
                 }
 
-        if (!sort.isNullOrBlank()) {
-            if (!SORT_DEADLINE_ASC.equals(sort, ignoreCase = true)) {
-                throw ExpectedException("지원하지 않는 정렬 옵션입니다. (deadline_asc만 가능)", HttpStatus.BAD_REQUEST)
+        val sorted =
+            if (sort.isNullOrBlank()) {
+                // 기본 정렬에서는 MOU 기업 공고를 위에 고정한다. sortedBy는 안정 정렬이라 그 외 순서는 유지된다
+                filtered.sortedBy { if (it.companyType == CompanyType.MOU) 0 else 1 }
+            } else {
+                if (!SORT_DEADLINE_ASC.equals(sort, ignoreCase = true)) {
+                    throw ExpectedException("지원하지 않는 정렬 옵션입니다. (deadline_asc만 가능)", HttpStatus.BAD_REQUEST)
+                }
+                // 사용자가 정렬을 고르면 MOU 고정 없이 마감일 순으로만 정렬한다
+                filtered.sortedBy { it.recruitEnd }
             }
-            filtered = filtered.sortedBy { it.recruitEnd }
-        }
 
-        return filtered.map { job -> JobPostingSummaryResponse.of(job, positionsByJobId[job.id].orEmpty()) }
+        return sorted.map { job -> JobPostingSummaryResponse.of(job, positionsByJobId[job.id].orEmpty()) }
     }
 
     private fun normalize(value: String?): String? = if (value.isNullOrBlank()) null else value.trim().lowercase()

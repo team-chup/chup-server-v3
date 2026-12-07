@@ -63,6 +63,11 @@ class ApplyJobService(
             throw ExpectedException("마감된 공고입니다.", HttpStatus.CONFLICT)
         }
 
+        // 외부 공고는 외부 플랫폼 원문 링크에서 지원하므로 서비스 안에서는 지원을 받지 않는다
+        if (jobPosting.isExternal) {
+            throw ExpectedException("외부 공고는 원문 링크에서 지원해야 합니다.", HttpStatus.CONFLICT)
+        }
+
         // v2와 동일하게 jobPositionId 누락은 별도 400 검증 없이 서버 에러(500)로 실패한다.
         val jobPosition =
             jobPositionRepository.findByIdOrNull(jobPositionId!!)

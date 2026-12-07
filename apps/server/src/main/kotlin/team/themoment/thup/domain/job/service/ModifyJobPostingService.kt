@@ -13,10 +13,13 @@ import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
 import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
+import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.job.util.AttachmentFileTypeResolver
+import team.themoment.thup.domain.job.util.JobPostingSourceResolver
 import team.themoment.thup.global.storage.FileStorageService
 import java.time.LocalDate
 
@@ -40,7 +43,12 @@ class ModifyJobPostingService(
         positionNames: List<String>?,
         retainedAttachmentIds: List<Long>?,
         attachments: List<MultipartFile>?,
+        source: JobPostingSource?,
+        sourcePlatform: ExternalPlatform?,
+        externalUrl: String?,
     ): JobPostingDetailResponse {
+        // source를 생략하면 출처 정보(플랫폼, 원문 링크 포함)는 바꾸지 않는다
+        val resolvedSource = source?.let { JobPostingSourceResolver.resolve(it, sourcePlatform, externalUrl) }
         val jobPosting =
             jobPostingRepository.findByIdOrNull(jobId)
                 ?: throw ExpectedException("공고를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
@@ -53,6 +61,9 @@ class ModifyJobPostingService(
             recruitStart,
             recruitEnd,
         )
+        if (resolvedSource != null) {
+            jobPosting.updateSource(resolvedSource.source, resolvedSource.sourcePlatform, resolvedSource.externalUrl)
+        }
 
         if (positionNames != null) {
             updatePositions(jobPosting, positionNames)

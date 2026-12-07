@@ -18,6 +18,8 @@ import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.constant.AttachmentFileType
 import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
+import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
@@ -58,6 +60,9 @@ class ModifyJobPostingServiceTest :
             retainedAttachmentIds: List<Long>? = null,
             attachments: List<MockMultipartFile>? = null,
             companyType: CompanyType? = null,
+            source: JobPostingSource? = null,
+            sourcePlatform: ExternalPlatform? = null,
+            externalUrl: String? = null,
         ) = service.execute(
             10L,
             "더모먼트",
@@ -69,6 +74,9 @@ class ModifyJobPostingServiceTest :
             positionNames,
             retainedAttachmentIds,
             attachments,
+            source,
+            sourcePlatform,
+            externalUrl,
         )
 
         beforeEach {
@@ -97,6 +105,61 @@ class ModifyJobPostingServiceTest :
                 modify(companyType = null)
 
                 posting.companyType shouldBe CompanyType.FOREIGN
+            }
+        }
+
+        describe("공고 출처") {
+            it("외부 공고로 바꾸면 플랫폼과 원문 링크를 저장한다") {
+                val response =
+                    modify(
+                        source = JobPostingSource.EXTERNAL,
+                        sourcePlatform = ExternalPlatform.SARAMIN,
+                        externalUrl = " https://www.saramin.co.kr/job/1 ",
+                    )
+
+                response.source shouldBe JobPostingSource.EXTERNAL
+                response.sourcePlatform shouldBe ExternalPlatform.SARAMIN
+                response.externalUrl shouldBe "https://www.saramin.co.kr/job/1"
+            }
+
+            it("source를 생략하면 출처 정보를 유지한다") {
+                modify(source = JobPostingSource.EXTERNAL, sourcePlatform = ExternalPlatform.WANTED, externalUrl = "https://a.com")
+                modify(source = null, sourcePlatform = ExternalPlatform.SARAMIN, externalUrl = "https://b.com")
+
+                posting.source shouldBe JobPostingSource.EXTERNAL
+                posting.sourcePlatform shouldBe ExternalPlatform.WANTED
+                posting.externalUrl shouldBe "https://a.com"
+            }
+
+            it("교내 공고로 바꾸면 플랫폼과 원문 링크를 지운다") {
+                modify(source = JobPostingSource.EXTERNAL, sourcePlatform = ExternalPlatform.WANTED, externalUrl = "https://a.com")
+                modify(source = JobPostingSource.INTERNAL, sourcePlatform = ExternalPlatform.WANTED, externalUrl = "https://a.com")
+
+                posting.source shouldBe JobPostingSource.INTERNAL
+                posting.sourcePlatform shouldBe null
+                posting.externalUrl shouldBe null
+            }
+
+            it("외부 공고인데 플랫폼이나 원문 링크가 없으면 400을 반환한다") {
+                shouldThrow<ExpectedException> {
+                    modify(source = JobPostingSource.EXTERNAL, externalUrl = "https://a.com")
+                }.statusCode shouldBe HttpStatus.BAD_REQUEST
+                shouldThrow<ExpectedException> {
+                    modify(source = JobPostingSource.EXTERNAL, sourcePlatform = ExternalPlatform.WANTED)
+                }.statusCode shouldBe HttpStatus.BAD_REQUEST
+            }
+
+            it("원문 링크가 http(s) 주소가 아니면 400을 반환한다") {
+                val exception =
+                    shouldThrow<ExpectedException> {
+                        modify(
+                            source = JobPostingSource.EXTERNAL,
+                            sourcePlatform = ExternalPlatform.WANTED,
+                            externalUrl = "javascript:alert(1)",
+                        )
+                    }
+
+                exception.statusCode shouldBe HttpStatus.BAD_REQUEST
             }
         }
 

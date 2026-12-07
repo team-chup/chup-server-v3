@@ -15,10 +15,13 @@ import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
 import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
+import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.repository.AttachmentRepository
 import team.themoment.thup.domain.job.repository.JobPositionRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.job.util.AttachmentFileTypeResolver
+import team.themoment.thup.domain.job.util.JobPostingSourceResolver
 import team.themoment.thup.domain.user.repository.UserRepository
 import team.themoment.thup.global.security.userId
 import team.themoment.thup.global.storage.FileStorageService
@@ -44,7 +47,12 @@ class CreateJobPostingService(
         recruitEnd: LocalDate,
         positionNames: List<String>,
         attachments: List<MultipartFile>?,
+        source: JobPostingSource?,
+        sourcePlatform: ExternalPlatform?,
+        externalUrl: String?,
     ): JobPostingDetailResponse {
+        val resolvedSource =
+            JobPostingSourceResolver.resolve(source ?: JobPostingSource.INTERNAL, sourcePlatform, externalUrl)
         validateAttachments(attachments)
 
         val createdBy =
@@ -61,6 +69,9 @@ class CreateJobPostingService(
                     employmentType = employmentType,
                     recruitStart = recruitStart,
                     recruitEnd = recruitEnd,
+                    source = resolvedSource.source,
+                    sourcePlatform = resolvedSource.sourcePlatform,
+                    externalUrl = resolvedSource.externalUrl,
                 ),
             )
 
