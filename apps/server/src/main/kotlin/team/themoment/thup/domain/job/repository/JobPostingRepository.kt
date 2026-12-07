@@ -17,5 +17,7 @@ interface JobPostingRepository : JpaRepository<JobPostingJpaEntity, Long> {
 
     fun findAllByStatusOrderByRecruitEndAsc(status: JobPostingStatus): List<JobPostingJpaEntity>
 
+    fun findAllByCompanyId(companyId: Long): List<JobPostingJpaEntity>
+
     fun countByStatus(status: JobPostingStatus): Long
 }

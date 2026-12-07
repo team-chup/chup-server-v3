@@ -12,7 +12,8 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
-import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.company.entity.CompanyJpaEntity
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource
@@ -63,6 +64,13 @@ class JobPostingJpaEntity(
     var sourcePlatform: ExternalPlatform? = null,
     @Column(name = "external_url", length = 500)
     var externalUrl: String? = null,
+    // 외부 공고를 수집(등록)한 날짜. 교내 공고는 null이다
+    @Column(name = "collected_at")
+    var collectedAt: LocalDate? = null,
+    // 기업 정보 도입 전에 등록했거나 기업을 선택하지 않은 공고는 null이다
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    var company: CompanyJpaEntity? = null,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -95,10 +103,20 @@ class JobPostingJpaEntity(
         source: JobPostingSource,
         sourcePlatform: ExternalPlatform?,
         externalUrl: String?,
+        today: LocalDate,
     ) {
         this.source = source
         this.sourcePlatform = sourcePlatform
         this.externalUrl = externalUrl
+        // 이미 수집한 외부 공고는 링크를 고쳐도 최초 수집일을 유지한다
+        collectedAt = if (isExternal) collectedAt ?: today else null
+    }
+
+    /** 기업을 연결하고, 목록 검색·필터에 쓰는 기업명과 유형을 기업 정보에 맞춘다. */
+    fun linkCompany(company: CompanyJpaEntity) {
+        this.company = company
+        companyName = company.name
+        companyType = company.type
     }
 
     val isExternal: Boolean

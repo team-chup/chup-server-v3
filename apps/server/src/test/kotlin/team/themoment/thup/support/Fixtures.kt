@@ -4,9 +4,10 @@ import io.mockk.every
 import io.mockk.mockk
 import org.springframework.security.oauth2.core.user.OAuth2User
 import org.springframework.test.util.ReflectionTestUtils
+import team.themoment.thup.domain.company.entity.CompanyJpaEntity
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource
@@ -50,6 +51,8 @@ fun jobPosting(
     status: JobPostingStatus = JobPostingStatus.RECRUITING,
     companyType: CompanyType = CompanyType.GENERAL,
     source: JobPostingSource = JobPostingSource.INTERNAL,
+    collectedAt: LocalDate? = null,
+    company: CompanyJpaEntity? = null,
 ): JobPostingJpaEntity =
     JobPostingJpaEntity(
         createdBy = user(id = 99L, role = Role.ADMIN),
@@ -63,6 +66,22 @@ fun jobPosting(
         source = source,
         sourcePlatform = if (source == JobPostingSource.EXTERNAL) ExternalPlatform.WANTED else null,
         externalUrl = if (source == JobPostingSource.EXTERNAL) "https://www.wanted.co.kr/wd/1" else null,
+        collectedAt = collectedAt,
+        company = company,
+    ).withId(id)
+
+fun company(
+    id: Long = 5L,
+    name: String = "더모먼트",
+    type: CompanyType = CompanyType.MOU,
+    introduction: String? = "기업 소개",
+    homepageUrl: String? = "https://themoment.team",
+): CompanyJpaEntity =
+    CompanyJpaEntity(
+        name = name,
+        type = type,
+        introduction = introduction,
+        homepageUrl = homepageUrl,
     ).withId(id)
 
 fun program(

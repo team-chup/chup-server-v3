@@ -4,8 +4,7 @@ import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource
-import java.net.URI
-import java.net.URISyntaxException
+import team.themoment.thup.global.util.HttpUrlValidator
 
 /**
  * 공고 등록·수정 요청의 출처(교내/외부) 값을 검증해 저장할 값으로 정리한다.
@@ -36,18 +35,9 @@ object JobPostingSourceResolver {
         if (url.isNullOrEmpty()) {
             throw ExpectedException("외부 공고는 원문 링크를 입력해야 합니다.", HttpStatus.BAD_REQUEST)
         }
-        if (url.length > MAX_URL_LENGTH || !isHttpUrl(url)) {
+        if (url.length > MAX_URL_LENGTH || !HttpUrlValidator.isHttpUrl(url)) {
             throw ExpectedException("원문 링크는 ${MAX_URL_LENGTH}자 이하의 http(s) 주소여야 합니다.", HttpStatus.BAD_REQUEST)
         }
         return ResolvedSource(source, sourcePlatform, url)
     }
-
-    private fun isHttpUrl(url: String): Boolean =
-        try {
-            val uri = URI(url)
-            (uri.scheme.equals("http", ignoreCase = true) || uri.scheme.equals("https", ignoreCase = true)) &&
-                !uri.host.isNullOrBlank()
-        } catch (e: URISyntaxException) {
-            false
-        }
 }
