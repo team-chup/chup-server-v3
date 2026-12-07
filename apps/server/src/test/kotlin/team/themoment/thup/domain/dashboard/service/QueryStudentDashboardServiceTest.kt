@@ -10,7 +10,7 @@ import io.mockk.slot
 import org.springframework.data.domain.Limit
 import team.themoment.thup.domain.application.entity.constant.ApplicationStatus
 import team.themoment.thup.domain.application.repository.ApplicationRepository
-import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.domain.program.entity.ProgramApplicationJpaEntity

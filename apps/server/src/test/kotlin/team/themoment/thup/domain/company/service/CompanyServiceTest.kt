@@ -9,8 +9,8 @@ import io.mockk.mockk
 import io.mockk.verify
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.repository.CompanyRepository
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosting

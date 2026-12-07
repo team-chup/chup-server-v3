@@ -9,9 +9,9 @@ import team.themoment.thup.domain.application.controller.ApplicationController
 import team.themoment.thup.domain.application.dto.AdminApplicantResponse
 import team.themoment.thup.domain.application.entity.constant.ApplicationSource
 import team.themoment.thup.domain.application.entity.constant.ApplicationStatus
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.dashboard.dto.response.RecommendedJobResDto
 import team.themoment.thup.domain.dashboard.dto.response.UpcomingProgramResDto
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.user.controller.AdminUserController

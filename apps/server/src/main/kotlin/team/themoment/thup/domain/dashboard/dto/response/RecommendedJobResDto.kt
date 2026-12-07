@@ -1,7 +1,7 @@
 package team.themoment.thup.domain.dashboard.dto.response
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 
 data class RecommendedJobResDto(
     val id: Long?,

@@ -13,7 +13,7 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import org.hibernate.annotations.CreationTimestamp
 import team.themoment.thup.domain.company.entity.CompanyJpaEntity
-import team.themoment.thup.domain.job.entity.constant.CompanyType
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource

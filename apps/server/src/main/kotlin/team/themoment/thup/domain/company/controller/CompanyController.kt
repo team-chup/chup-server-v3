@@ -12,10 +12,10 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import team.themoment.thup.domain.company.dto.CompanyResponse
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.service.CreateCompanyService
 import team.themoment.thup.domain.company.service.ModifyCompanyService
 import team.themoment.thup.domain.company.service.QueryAdminCompaniesService
-import team.themoment.thup.domain.job.entity.constant.CompanyType
 
 @RestController
 @Tag(name = "Company", description = "기업 API")
