@@ -1,7 +1,6 @@
 package team.themoment.thup.domain.company.service
 
 import org.springframework.dao.DataIntegrityViolationException
-import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -26,7 +25,7 @@ class ModifyCompanyService(
         homepageUrl: String?,
     ): CompanyResponse {
         val company =
-            companyRepository.findByIdOrNull(companyId)
+            companyRepository.findByIdForUpdate(companyId)
                 ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
 
         // 생략한 값은 유지하고, 빈 문자열을 보내면 지운다

@@ -15,7 +15,6 @@ import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosting
-import java.util.Optional
 
 class CompanyServiceTest :
     DescribeSpec({
@@ -29,7 +28,7 @@ class CompanyServiceTest :
             every { companyRepository.existsByName(any()) } returns false
             every { companyRepository.existsByNameAndIdNot(any(), any()) } returns false
             every { companyRepository.saveAndFlush(any()) } answers { firstArg() }
-            every { companyRepository.findById(5L) } answers { Optional.of(company(id = 5L)) }
+            every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L) }
             every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
             every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName(any()) } returns emptyList()
         }
@@ -120,7 +119,7 @@ class CompanyServiceTest :
             }
 
             it("없는 기업이면 404를 반환한다") {
-                every { companyRepository.findById(404L) } returns Optional.empty()
+                every { companyRepository.findByIdForUpdate(404L) } returns null
 
                 shouldThrow<ExpectedException> {
                     modifyService.execute(404L, "이름", null, null, null)
