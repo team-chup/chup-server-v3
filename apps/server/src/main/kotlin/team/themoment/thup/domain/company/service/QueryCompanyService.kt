@@ -33,7 +33,7 @@ class QueryCompanyService(
         val (recruiting, closed) = jobPostings.partition { it.status == JobPostingStatus.RECRUITING }
         return CompanyDetailResponse.of(
             company = company,
-            // 모집중은 마감이 가까운 공고부터, 마감은 최근에 마감한 공고부터 보여준다
+            // 모집중은 마감이 가까운 공고부터, 마감은 마감일이 최근인 공고부터 보여준다
             recruitingJobs =
                 recruiting
                     .sortedBy { it.recruitEnd }

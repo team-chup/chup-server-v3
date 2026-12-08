@@ -51,7 +51,7 @@ class QueryCompanyServiceTest :
                 response.closedJobs.shouldBeEmpty()
             }
 
-            it("교내·외부 공고를 모집중은 마감이 가까운 순, 마감은 최근 마감 순으로 나눈다") {
+            it("교내·외부 공고를 모집중은 마감이 가까운 순, 마감은 마감일이 최근인 순으로 나눈다") {
                 val later = jobPosting(id = 1L, recruitEnd = today.plusDays(9))
                 val sooner = jobPosting(id = 2L, recruitEnd = today.plusDays(2), source = JobPostingSource.EXTERNAL)
                 val oldClosed = jobPosting(id = 3L, recruitEnd = today.minusDays(30), status = JobPostingStatus.CLOSED)

@@ -68,7 +68,7 @@ class CompanyController(
         summary = "기업 상세",
         description =
             "기업 정보와 이 기업에 연결된 공고(교내·외부 포함)를 조회합니다. " +
-                "recruitingJobs는 모집중 공고를 마감이 가까운 순으로, closedJobs는 마감된 공고를 최근에 마감한 순으로 반환합니다. " +
+                "recruitingJobs는 모집중 공고를 마감이 가까운 순으로, closedJobs는 마감된 공고를 마감일이 최근인 순으로 반환합니다. " +
                 "mouStart와 mouEnd는 MOU 협약 기간이며, MOU 기업이 아니거나 입력하지 않았으면 null입니다.",
     )
     @ApiResponses(
@@ -156,6 +156,7 @@ class CompanyController(
         description =
             "기업 정보를 수정합니다. 생략한 값은 유지하며, introduction과 homepageUrl은 빈 문자열을 보내면 지웁니다. " +
                 "협약 기간(mouStart, mouEnd)은 MOU 기업만 바꿀 수 있고, MOU가 아닌 유형으로 바꾸면 지웁니다. " +
+                "MOU 유형을 유지한 채 협약 기간만 비울 수는 없습니다. " +
                 "기업명과 유형을 바꾸면 이 기업에 연결된 공고에도 반영합니다.",
     )
     @ApiResponses(
