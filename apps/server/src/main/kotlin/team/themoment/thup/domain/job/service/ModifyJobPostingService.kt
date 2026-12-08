@@ -66,7 +66,7 @@ class ModifyJobPostingService(
             }
         // companyType을 생략하면 기존 기업 유형을 유지한다
         jobPosting.update(
-            companyName,
+            companyName.trim(),
             companyType ?: jobPosting.companyType,
             description,
             employmentType,

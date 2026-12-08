@@ -71,7 +71,8 @@ class CreateJobPostingService(
         val jobPosting =
             JobPostingJpaEntity(
                 createdBy = createdBy,
-                companyName = companyName,
+                // 기업을 등록할 때 같은 이름의 공고를 찾아 연결하므로 기업명과 같이 앞뒤 공백을 지운다
+                companyName = companyName.trim(),
                 companyType = companyType ?: CompanyType.GENERAL,
                 description = description,
                 employmentType = employmentType,

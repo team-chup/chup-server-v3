@@ -57,9 +57,10 @@ class CreateJobPostingServiceTest :
             sourcePlatform: ExternalPlatform? = null,
             externalUrl: String? = null,
             companyId: Long? = null,
+            companyName: String = "입력한 회사명",
         ) = service.execute(
             admin,
-            "입력한 회사명",
+            companyName,
             null,
             "설명",
             EmploymentType.FULL_TIME,
@@ -88,6 +89,10 @@ class CreateJobPostingServiceTest :
             response.companyType shouldBe CompanyType.GENERAL
             response.company shouldBe null
             response.collectedAt shouldBe null
+        }
+
+        it("입력한 회사명의 앞뒤 공백을 지운다") {
+            create(companyName = " 더모먼트 ").companyName shouldBe "더모먼트"
         }
 
         it("기업을 선택하면 기업명과 유형은 기업 정보를 따른다") {

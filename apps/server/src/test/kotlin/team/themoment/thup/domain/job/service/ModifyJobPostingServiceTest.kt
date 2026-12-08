@@ -69,9 +69,10 @@ class ModifyJobPostingServiceTest :
             sourcePlatform: ExternalPlatform? = null,
             externalUrl: String? = null,
             companyId: Long? = null,
+            companyName: String = "더모먼트",
         ) = service.execute(
             10L,
-            "더모먼트",
+            companyName,
             companyType,
             "설명",
             EmploymentType.FULL_TIME,
@@ -98,6 +99,10 @@ class ModifyJobPostingServiceTest :
             every { fileStorageService.store(any(), any()) } answers {
                 StoredFile("job-attachments/10/new.pdf", firstArg<MockMultipartFile>().originalFilename, 1L)
             }
+        }
+
+        it("회사명의 앞뒤 공백을 지운다") {
+            modify(companyName = " 새 이름 ").companyName shouldBe "새 이름"
         }
 
         describe("기업 유형") {
