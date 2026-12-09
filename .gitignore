@@ -1,10 +1,38 @@
-# 모노레포 공통 항목. 앱별 빌드 산출물은 각 앱 디렉터리의 .gitignore에서 관리한다.
+HELP.md
+.gradle
+.kotlin
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
 
 ### IntelliJ IDEA ###
 .idea
 *.iws
 *.iml
 *.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
 
 ### VS Code ###
 .vscode/
@@ -20,3 +48,9 @@ Thumbs.db
 !**/.env.example
 !.env.prod.example
 !**/.env.prod.example
+
+### Local file storage ###
+/storage/
+
+### TLS certs (수동 발급, git에 커밋하지 않고 VM에 직접 배치) ###
+/deploy/certs/
