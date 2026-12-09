@@ -49,6 +49,8 @@ class ModifyCompanyService(
 
         // 공고는 목록 검색·필터용으로 기업명과 유형을 복사해 두므로 함께 맞춘다
         jobPostingRepository.findAllByCompanyId(companyId).forEach { it.linkCompany(company) }
+        // 기업명을 바꿔 아직 연결되지 않은 공고와 이름이 같아지면 기업을 등록할 때처럼 연결한다
+        jobPostingRepository.findAllByCompanyIsNullAndCompanyName(company.name).forEach { it.linkCompany(company) }
 
         return CompanyResponse.from(company)
     }

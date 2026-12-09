@@ -102,6 +102,16 @@ class CompanyServiceTest :
                 posting.companyType shouldBe CompanyType.GENERAL
             }
 
+            it("바꾼 기업명과 이름이 같고 아직 연결되지 않은 공고를 이 기업에 연결한다") {
+                val posting = jobPosting(companyName = "새 이름", companyType = CompanyType.GENERAL)
+                every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName("새 이름") } returns listOf(posting)
+
+                modifyService.execute(5L, " 새 이름 ", null, null, null)
+
+                posting.company?.id shouldBe 5L
+                posting.companyType shouldBe CompanyType.MOU
+            }
+
             it("다른 기업이 쓰는 이름이면 409를 반환한다") {
                 every { companyRepository.existsByNameAndIdNot("다른 기업", 5L) } returns true
 

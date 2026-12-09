@@ -18,6 +18,8 @@ interface CompanyRepository : JpaRepository<CompanyJpaEntity, Long> {
         name: String,
     ): List<CompanyJpaEntity>
 
+    fun findByName(name: String): CompanyJpaEntity?
+
     fun existsByName(name: String): Boolean
 
     fun existsByNameAndIdNot(
@@ -25,7 +27,7 @@ interface CompanyRepository : JpaRepository<CompanyJpaEntity, Long> {
         id: Long,
     ): Boolean
 
-    // ±â¾÷ Á¤º¸ ¼öÁ¤°ú ·Î°í º¯°æÀÌ °ãÃÄµµ ¼­·ÎÀÇ º¯°æÀ» ÀÌÀü °ªÀ¸·Î µ¤¾î¾²Áö ¾Êµµ·Ï ±â¾÷ ÇàÀ» Àá±Ù´Ù
+    // ê¸°ì—… ì •ë³´ ìˆ˜ì •ê³¼ ë¡œê³  ë³€ê²½ì´ ê²¹ì³ë„ ì„œë¡œì˜ ë³€ê²½ì„ ì´ì „ ê°’ìœ¼ë¡œ ë®ì–´ì“°ì§€ ì•Šë„ë¡ ê¸°ì—… í–‰ì„ ì ê·¼ë‹¤
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from CompanyJpaEntity c where c.id = :id")
     fun findByIdForUpdate(
