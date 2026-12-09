@@ -17,13 +17,16 @@ data class CompanyDetailResponse(
     val mouStart: LocalDate?,
     val mouEnd: LocalDate?,
     val recruitingJobs: List<JobPostingSummaryResponse>,
+    // 마감 공고는 최근 일부만 담고, 전체 개수는 closedJobCount로 따로 알려준다
     val closedJobs: List<JobPostingSummaryResponse>,
+    val closedJobCount: Long,
 ) {
     companion object {
         fun of(
             company: CompanyJpaEntity,
             recruitingJobs: List<JobPostingSummaryResponse>,
             closedJobs: List<JobPostingSummaryResponse>,
+            closedJobCount: Long,
         ): CompanyDetailResponse =
             CompanyDetailResponse(
                 id = company.id,
@@ -36,6 +39,7 @@ data class CompanyDetailResponse(
                 mouEnd = company.mouEnd,
                 recruitingJobs = recruitingJobs,
                 closedJobs = closedJobs,
+                closedJobCount = closedJobCount,
             )
     }
 }

@@ -68,7 +68,8 @@ class CompanyController(
         summary = "기업 상세",
         description =
             "기업 정보와 이 기업에 연결된 공고(교내·외부 포함)를 조회합니다. " +
-                "recruitingJobs는 모집중 공고를 마감이 가까운 순으로, closedJobs는 마감된 공고를 마감일이 최근인 순으로 반환합니다. " +
+                "recruitingJobs는 모집중 공고를 마감이 가까운 순으로 모두 반환합니다. " +
+                "closedJobs는 마감된 공고를 마감일이 최근인 순으로 최대 10개만 반환하고, 전체 개수는 closedJobCount로 반환합니다. " +
                 "mouStart와 mouEnd는 MOU 협약 기간이며, MOU 기업이 아니거나 입력하지 않았으면 null입니다.",
     )
     @ApiResponses(

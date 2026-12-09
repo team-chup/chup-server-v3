@@ -1,5 +1,6 @@
 package team.themoment.thup.domain.job.repository
 
+import org.springframework.data.domain.Limit
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -20,6 +21,22 @@ interface JobPostingRepository : JpaRepository<JobPostingJpaEntity, Long> {
     fun findAllByStatusOrderByRecruitEndAsc(status: JobPostingStatus): List<JobPostingJpaEntity>
 
     fun findAllByCompanyId(companyId: Long): List<JobPostingJpaEntity>
+
+    fun findAllByCompanyIdAndStatusOrderByRecruitEndAscIdAsc(
+        companyId: Long,
+        status: JobPostingStatus,
+    ): List<JobPostingJpaEntity>
+
+    fun findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(
+        companyId: Long,
+        status: JobPostingStatus,
+        limit: Limit,
+    ): List<JobPostingJpaEntity>
+
+    fun countByCompanyIdAndStatus(
+        companyId: Long,
+        status: JobPostingStatus,
+    ): Long
 
     fun findAllByCompanyIsNullAndCompanyName(companyName: String): List<JobPostingJpaEntity>
 

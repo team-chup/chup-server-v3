@@ -7,6 +7,7 @@ import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import org.springframework.data.domain.Limit
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.company.repository.CompanyRepository
@@ -34,7 +35,13 @@ class QueryCompanyServiceTest :
         beforeEach {
             every { companyRepository.findById(5L) } returns
                 Optional.of(company(id = 5L, mouStart = mouStart, mouEnd = mouEnd))
-            every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
+            every {
+                jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndAscIdAsc(5L, JobPostingStatus.RECRUITING)
+            } returns emptyList()
+            every {
+                jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(5L, JobPostingStatus.CLOSED, any())
+            } returns emptyList()
+            every { jobPostingRepository.countByCompanyIdAndStatus(5L, JobPostingStatus.CLOSED) } returns 0L
             every { jobPositionRepository.findAllByJobPostingIdIn(any()) } returns emptyList()
         }
 
@@ -49,9 +56,10 @@ class QueryCompanyServiceTest :
                 response.mouEnd shouldBe mouEnd
                 response.recruitingJobs.shouldBeEmpty()
                 response.closedJobs.shouldBeEmpty()
+                response.closedJobCount shouldBe 0L
             }
 
-            it("교내·외부 공고를 모집중은 마감이 가까운 순, 마감은 마감일이 최근인 순으로 나눈다") {
+            it("교내·외부 공고를 모집중·마감으로 나누고, 조회한 순서와 포지션을 그대로 담는다") {
                 val later = jobPosting(id = 1L, recruitEnd = today.plusDays(9))
                 val sooner = jobPosting(id = 2L, recruitEnd = today.plusDays(2), source = JobPostingSource.EXTERNAL)
                 val oldClosed = jobPosting(id = 3L, recruitEnd = today.minusDays(30), status = JobPostingStatus.CLOSED)
@@ -62,14 +70,21 @@ class QueryCompanyServiceTest :
                         status = JobPostingStatus.CLOSED,
                         source = JobPostingSource.EXTERNAL,
                     )
-                every { jobPostingRepository.findAllByCompanyId(5L) } returns listOf(later, sooner, oldClosed, recentClosed)
-                every { jobPositionRepository.findAllByJobPostingIdIn(listOf(1L, 2L, 3L, 4L)) } returns
+                every {
+                    jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndAscIdAsc(5L, JobPostingStatus.RECRUITING)
+                } returns listOf(sooner, later)
+                every {
+                    jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(5L, JobPostingStatus.CLOSED, any())
+                } returns listOf(recentClosed, oldClosed)
+                every { jobPostingRepository.countByCompanyIdAndStatus(5L, JobPostingStatus.CLOSED) } returns 2L
+                every { jobPositionRepository.findAllByJobPostingIdIn(listOf(2L, 1L, 4L, 3L)) } returns
                     listOf(jobPosition(100L, sooner, "백엔드"), jobPosition(101L, oldClosed, "프론트엔드"))
 
                 val response = service.execute(5L)
 
                 response.recruitingJobs.map { it.id } shouldContainExactly listOf(2L, 1L)
                 response.closedJobs.map { it.id } shouldContainExactly listOf(4L, 3L)
+                response.closedJobCount shouldBe 2L
                 response.recruitingJobs
                     .first()
                     .positions
@@ -78,6 +93,20 @@ class QueryCompanyServiceTest :
                     .last()
                     .positions
                     .map { it.name } shouldContainExactly listOf("프론트엔드")
+            }
+
+            it("마감 공고는 최근 10개만 조회하고, 전체 개수는 따로 반환한다") {
+                val closed =
+                    (1L..10L).map { jobPosting(id = it, recruitEnd = today.minusDays(it), status = JobPostingStatus.CLOSED) }
+                every {
+                    jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(5L, JobPostingStatus.CLOSED, Limit.of(10))
+                } returns closed
+                every { jobPostingRepository.countByCompanyIdAndStatus(5L, JobPostingStatus.CLOSED) } returns 25L
+
+                val response = service.execute(5L)
+
+                response.closedJobs.map { it.id } shouldContainExactly (1L..10L).toList()
+                response.closedJobCount shouldBe 25L
             }
 
             it("없는 기업이면 404를 반환한다") {
