@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - develop
-    paths:
-      - "apps/server/**"
-      - ".github/workflows/thup-dev-cd.yml"
   workflow_dispatch:
 
 jobs:
@@ -14,9 +11,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: apps/server
 
     steps:
       - name: Checkout
@@ -41,10 +35,8 @@ jobs:
           port: ${{ secrets.GSMSV_SSH_PORT }}
           username: ubuntu
           key: ${{ secrets.GSMSV_SSH_PRIVATE_KEY }}
-          source: "apps/server/build/libs/thup-*.jar,apps/server/docker/Dockerfile,apps/server/deploy/compose.yml,apps/server/deploy/Caddyfile"
+          source: "build/libs/thup-*.jar,docker/Dockerfile,deploy/compose.yml,deploy/Caddyfile"
           target: "/home/ubuntu/thup/"
-          # 모노레포 경로(apps/server/)를 떼어내 VM에는 기존과 같은 구조(build/, docker/, deploy/)로 올린다
-          strip_components: 2
 
       - name: Deploy on GSM SV VM
         uses: appleboy/ssh-action@v1.2.0
