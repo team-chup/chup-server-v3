@@ -8,6 +8,7 @@ import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.springframework.core.io.ByteArrayResource
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -43,6 +44,8 @@ class CompanyLogoServiceTest :
             clearAllMocks()
             every { companyRepository.findById(404L) } returns Optional.empty()
             every { companyRepository.findByIdForUpdate(404L) } returns null
+            every { companyRepository.existsById(404L) } returns false
+            every { companyRepository.existsById(5L) } returns true
             justRun { fileStorageService.delete(any()) }
             every { fileStorageService.store(any(), "company-logos/5") } returns
                 StoredFile("company-logos/5/new.png", "logo.png", 8)
@@ -61,6 +64,26 @@ class CompanyLogoServiceTest :
                     target.logoContentType shouldBe expected
                 }
                 verify(exactly = 0) { fileStorageService.delete(any()) }
+            }
+
+            it("기업 행을 잠그기 전에 파일 저장을 끝낸다") {
+                every { companyRepository.findByIdForUpdate(5L) } returns company(id = 5L)
+
+                transaction.execute { modifyService.execute(5L, file(png)) }
+
+                verifyOrder {
+                    fileStorageService.store(any(), "company-logos/5")
+                    companyRepository.findByIdForUpdate(5L)
+                }
+            }
+
+            it("파일을 저장한 뒤 기업을 찾지 못하면 404를 반환하고 저장한 파일을 지운다") {
+                every { companyRepository.findByIdForUpdate(5L) } returns null
+
+                shouldThrow<ExpectedException> {
+                    transaction.execute { modifyService.execute(5L, file(png)) }
+                }.statusCode shouldBe HttpStatus.NOT_FOUND
+                verify(exactly = 1) { fileStorageService.delete("company-logos/5/new.png") }
             }
 
             it("이미 로고가 있으면 커밋된 뒤에 이전 파일만 지운다") {
