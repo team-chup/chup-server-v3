@@ -16,7 +16,6 @@ import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosting
 import java.time.LocalDate
-import java.util.Optional
 
 class CompanyServiceTest :
     DescribeSpec({
@@ -30,7 +29,7 @@ class CompanyServiceTest :
             every { companyRepository.existsByName(any()) } returns false
             every { companyRepository.existsByNameAndIdNot(any(), any()) } returns false
             every { companyRepository.saveAndFlush(any()) } answers { firstArg() }
-            every { companyRepository.findById(5L) } answers { Optional.of(company(id = 5L)) }
+            every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L) }
             every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
             every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName(any()) } returns emptyList()
         }
@@ -114,7 +113,7 @@ class CompanyServiceTest :
             val end = LocalDate.of(2028, 2, 29)
 
             beforeEach {
-                every { companyRepository.findById(5L) } answers { Optional.of(company(id = 5L, mouStart = start, mouEnd = end)) }
+                every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L, mouStart = start, mouEnd = end) }
             }
 
             it("생략한 날짜는 유지하므로 종료일만 보내 협약을 연장할 수 있다") {
@@ -160,6 +159,16 @@ class CompanyServiceTest :
                 posting.companyType shouldBe CompanyType.GENERAL
             }
 
+            it("바꾼 기업명과 이름이 같고 아직 연결되지 않은 공고를 이 기업에 연결한다") {
+                val posting = jobPosting(companyName = "새 이름", companyType = CompanyType.GENERAL)
+                every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName("새 이름") } returns listOf(posting)
+
+                modifyService.execute(5L, " 새 이름 ", null, null, null, null, null)
+
+                posting.company?.id shouldBe 5L
+                posting.companyType shouldBe CompanyType.MOU
+            }
+
             it("다른 기업이 쓰는 이름이면 409를 반환한다") {
                 every { companyRepository.existsByNameAndIdNot("다른 기업", 5L) } returns true
 
@@ -177,7 +186,7 @@ class CompanyServiceTest :
             }
 
             it("없는 기업이면 404를 반환한다") {
-                every { companyRepository.findById(404L) } returns Optional.empty()
+                every { companyRepository.findByIdForUpdate(404L) } returns null
 
                 shouldThrow<ExpectedException> {
                     modifyService.execute(404L, "이름", null, null, null, null, null)

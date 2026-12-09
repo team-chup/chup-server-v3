@@ -56,17 +56,17 @@ class ModifyJobPostingService(
         val jobPosting =
             jobPostingRepository.findByIdOrNull(jobId)
                 ?: throw ExpectedException("공고를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
-        // companyId를 생략하면 기존 기업 연결을 유지한다
+        // companyId를 생략하면 기존 기업 연결을 유지하고, 연결된 기업이 없으면 이름이 같은 기업을 연결한다
         val company =
             if (companyId == null) {
-                jobPosting.company
+                jobPosting.company ?: companyRepository.findByName(companyName.trim())
             } else {
                 companyRepository.findByIdOrNull(companyId)
                     ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
             }
         // companyType을 생략하면 기존 기업 유형을 유지한다
         jobPosting.update(
-            companyName,
+            companyName.trim(),
             companyType ?: jobPosting.companyType,
             description,
             employmentType,

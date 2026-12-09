@@ -62,16 +62,21 @@ class CreateJobPostingService(
         val createdBy =
             userRepository.findByIdOrNull(admin.userId)
                 ?: throw ExpectedException("사용자를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
+        // 기업을 등록할 때 같은 이름의 공고를 찾아 연결하므로 기업명과 같이 앞뒤 공백을 지운다
+        val trimmedCompanyName = companyName.trim()
+        // companyId를 생략해도 이름이 같은 기업이 있으면 연결한다. 기업을 등록할 때 공고를 연결하는 규칙과 같다
         val company =
-            companyId?.let {
-                companyRepository.findByIdOrNull(it)
+            if (companyId == null) {
+                companyRepository.findByName(trimmedCompanyName)
+            } else {
+                companyRepository.findByIdOrNull(companyId)
                     ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
             }
 
         val jobPosting =
             JobPostingJpaEntity(
                 createdBy = createdBy,
-                companyName = companyName,
+                companyName = trimmedCompanyName,
                 companyType = companyType ?: CompanyType.GENERAL,
                 description = description,
                 employmentType = employmentType,

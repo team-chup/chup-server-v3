@@ -57,9 +57,10 @@ class CreateJobPostingServiceTest :
             sourcePlatform: ExternalPlatform? = null,
             externalUrl: String? = null,
             companyId: Long? = null,
+            companyName: String = "입력한 회사명",
         ) = service.execute(
             admin,
-            "입력한 회사명",
+            companyName,
             null,
             "설명",
             EmploymentType.FULL_TIME,
@@ -78,6 +79,7 @@ class CreateJobPostingServiceTest :
             every { userRepository.findById(99L) } returns Optional.of(user(id = 99L, role = Role.ADMIN))
             every { jobPostingRepository.save(any()) } answers { firstArg() }
             every { jobPositionRepository.save(any()) } answers { firstArg() }
+            every { companyRepository.findByName(any()) } returns null
             justRun { jobPostingDiscordNotifier.notifyCreated(any()) }
         }
 
@@ -90,6 +92,10 @@ class CreateJobPostingServiceTest :
             response.collectedAt shouldBe null
         }
 
+        it("입력한 회사명의 앞뒤 공백을 지운다") {
+            create(companyName = " 더모먼트 ").companyName shouldBe "더모먼트"
+        }
+
         it("기업을 선택하면 기업명과 유형은 기업 정보를 따른다") {
             every { companyRepository.findById(5L) } returns Optional.of(company(id = 5L))
 
@@ -98,6 +104,16 @@ class CreateJobPostingServiceTest :
             response.companyName shouldBe "더모먼트"
             response.companyType shouldBe CompanyType.MOU
             response.company?.id shouldBe 5L
+        }
+
+        it("기업을 선택하지 않아도 이름이 같은 기업이 있으면 연결한다") {
+            every { companyRepository.findByName("등록된 기업") } returns
+                company(id = 7L, name = "등록된 기업", type = CompanyType.FOREIGN)
+
+            val response = create(companyName = " 등록된 기업 ")
+
+            response.company?.id shouldBe 7L
+            response.companyType shouldBe CompanyType.FOREIGN
         }
 
         it("외부 공고는 출처와 오늘 수집일을 저장한다") {
