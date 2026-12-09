@@ -4,24 +4,15 @@ on:
   pull_request:
     branches:
       - develop
-    paths:
-      - "apps/server/**"
-      - ".github/workflows/ci.yml"
   push:
     branches:
       - develop
-    paths:
-      - "apps/server/**"
-      - ".github/workflows/ci.yml"
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    defaults:
-      run:
-        working-directory: apps/server
 
     services:
       mysql:
