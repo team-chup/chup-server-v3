@@ -6,11 +6,17 @@ import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
 import team.themoment.thup.domain.company.entity.CompanyJpaEntity
+import team.themoment.thup.domain.company.entity.constant.CompanyType
 
 interface CompanyRepository : JpaRepository<CompanyJpaEntity, Long> {
     fun findAllByOrderByNameAsc(): List<CompanyJpaEntity>
 
     fun findAllByNameContainingIgnoreCaseOrderByNameAsc(name: String): List<CompanyJpaEntity>
+
+    fun findAllByTypeAndNameContainingIgnoreCaseOrderByNameAsc(
+        type: CompanyType,
+        name: String,
+    ): List<CompanyJpaEntity>
 
     fun existsByName(name: String): Boolean
 
@@ -19,7 +25,7 @@ interface CompanyRepository : JpaRepository<CompanyJpaEntity, Long> {
         id: Long,
     ): Boolean
 
-    // ê¸°ì—… ì •ë³´ ìˆ˜ì •ê³¼ ë¡œê³  ë³€ê²½ì´ ê²¹ì³ë„ ì„œë¡œì˜ ë³€ê²½ì„ ì´ì „ ê°’ìœ¼ë¡œ ë®ì–´ì“°ì§€ ì•Šë„ë¡ ê¸°ì—… í–‰ì„ ì ê·¼ë‹¤
+    // ±â¾÷ Á¤º¸ ¼öÁ¤°ú ·Î°í º¯°æÀÌ °ãÃÄµµ ¼­·ÎÀÇ º¯°æÀ» ÀÌÀü °ªÀ¸·Î µ¤¾î¾²Áö ¾Êµµ·Ï ±â¾÷ ÇàÀ» Àá±Ù´Ù
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from CompanyJpaEntity c where c.id = :id")
     fun findByIdForUpdate(

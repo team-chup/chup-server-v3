@@ -20,10 +20,11 @@ class QueryCompaniesService(
     ): List<CompanySummaryResponse> {
         val keyword = q?.trim().orEmpty()
         val companies =
-            companyRepository
-                .findAllByOrderByNameAsc()
-                .filter { type == null || it.type == type }
-                .filter { it.name.contains(keyword, ignoreCase = true) }
+            if (type == null) {
+                companyRepository.findAllByNameContainingIgnoreCaseOrderByNameAsc(keyword)
+            } else {
+                companyRepository.findAllByTypeAndNameContainingIgnoreCaseOrderByNameAsc(type, keyword)
+            }
         if (companies.isEmpty()) {
             return emptyList()
         }
