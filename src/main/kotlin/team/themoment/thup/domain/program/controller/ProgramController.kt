@@ -28,6 +28,7 @@ import team.themoment.thup.domain.program.dto.ProgramWriteRequest
 import team.themoment.thup.domain.program.dto.StudentProgramResponse
 import team.themoment.thup.domain.program.dto.StudentProgramSummaryResponse
 import team.themoment.thup.domain.program.entity.ProgramAttendance
+import team.themoment.thup.domain.program.entity.constant.ProgramRecruitmentStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramType
 import team.themoment.thup.domain.program.service.ApplyProgramService
@@ -67,6 +68,7 @@ class ProgramController(
                 "status(OPEN 모집중 / CLOSED 마감 / ENDED 종료)로 거를 수 있으며, 생략하면 전체를 반환합니다. " +
                 "status는 현재 시각 기준으로, 신청 마감이 지나면 CLOSED, 프로그램이 시작하면 ENDED입니다. " +
                 "모집중 → 마감 → 종료 순으로 정렬하며, 모집중·마감은 진행 일시가 가까운 순, 종료는 최근 순입니다. " +
+                "applicationStartAt은 신청 시작 시각(null이면 등록 직후부터)으로, 신청 시작 전에는 status가 OPEN이어도 applicable이 false입니다. " +
                 "applicationDeadline은 신청 마감 시각(따로 정하지 않았으면 진행 일시), applicationDDay는 마감까지 남은 일수(마감 당일 0, 모집중이 아니면 null)입니다. " +
                 "eligible은 로그인한 학생이 대상 학년인지, applicable은 지금 신청할 수 있는지입니다.",
     )
@@ -80,7 +82,7 @@ class ProgramController(
     fun queryStudentPrograms(
         @AuthenticationPrincipal user: OAuth2User,
         @RequestParam(required = false) type: ProgramType?,
-        @RequestParam(required = false) status: ProgramStatus?,
+        @RequestParam(required = false) status: ProgramRecruitmentStatus?,
     ): List<StudentProgramSummaryResponse> = queryStudentProgramsService.execute(user, type, status)
 
     @Operation(summary = "프로그램 신청", description = "모집 중인 프로그램에 신청합니다. 선착순은 즉시 확정되고 검토 후 선발은 대기합니다.")

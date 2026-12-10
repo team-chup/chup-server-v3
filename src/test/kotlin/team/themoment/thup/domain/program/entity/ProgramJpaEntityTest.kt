@@ -5,6 +5,7 @@ import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.program.entity.constant.ProgramRecruitmentStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.support.program
 import java.time.LocalDateTime
@@ -48,13 +49,13 @@ class ProgramJpaEntityTest :
             }
         }
 
-        describe("displayStatusAt") {
+        describe("recruitmentStatusAt") {
             val now = LocalDateTime.of(2026, 12, 10, 12, 0)
 
             it("신청 마감 전이면 모집중이다") {
                 val target = program(startAt = now.plusDays(3), details = ProgramDetails(applicationEndAt = now.plusDays(1)))
 
-                target.displayStatusAt(now) shouldBe ProgramStatus.OPEN
+                target.recruitmentStatusAt(now) shouldBe ProgramRecruitmentStatus.OPEN
             }
 
             it("신청 시작 전이어도 모집중으로 보되 신청은 받지 않는다") {
@@ -64,28 +65,32 @@ class ProgramJpaEntityTest :
                         details = ProgramDetails(applicationStartAt = now.plusHours(1), applicationEndAt = now.plusDays(1)),
                     )
 
-                target.displayStatusAt(now) shouldBe ProgramStatus.OPEN
+                target.recruitmentStatusAt(now) shouldBe ProgramRecruitmentStatus.OPEN
                 target.acceptsApplicationsAt(now) shouldBe false
             }
 
             it("신청 마감이 지나면 저장된 상태가 모집중이어도 마감이다") {
                 val target = program(startAt = now.plusDays(3), details = ProgramDetails(applicationEndAt = now))
 
-                target.displayStatusAt(now) shouldBe ProgramStatus.CLOSED
+                target.recruitmentStatusAt(now) shouldBe ProgramRecruitmentStatus.CLOSED
                 target.acceptsApplicationsAt(now) shouldBe false
             }
 
             it("관리자가 마감한 프로그램은 신청 마감 전이어도 마감이다") {
-                program(startAt = now.plusDays(3), status = ProgramStatus.CLOSED).displayStatusAt(now) shouldBe ProgramStatus.CLOSED
+                program(startAt = now.plusDays(3), status = ProgramStatus.CLOSED).recruitmentStatusAt(now) shouldBe
+                    ProgramRecruitmentStatus.CLOSED
             }
 
             it("프로그램이 시작하면 종료다") {
-                program(startAt = now, status = ProgramStatus.CLOSED).displayStatusAt(now) shouldBe ProgramStatus.ENDED
-                program(startAt = now.minusDays(1)).displayStatusAt(now) shouldBe ProgramStatus.ENDED
+                program(startAt = now, status = ProgramStatus.CLOSED).recruitmentStatusAt(now) shouldBe ProgramRecruitmentStatus.ENDED
+                program(startAt = now.minusDays(1)).recruitmentStatusAt(now) shouldBe ProgramRecruitmentStatus.ENDED
             }
 
-            it("취소된 프로그램은 시작 후에도 취소 상태를 유지한다") {
-                program(startAt = now.minusDays(1), status = ProgramStatus.CANCELLED).displayStatusAt(now) shouldBe ProgramStatus.CANCELLED
+            it("취소된 프로그램은 신청을 받지 않는다") {
+                val target = program(startAt = now.plusDays(3), status = ProgramStatus.CANCELLED)
+
+                target.recruitmentStatusAt(now) shouldBe ProgramRecruitmentStatus.CLOSED
+                target.acceptsApplicationsAt(now) shouldBe false
             }
         }
 
