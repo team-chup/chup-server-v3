@@ -5,7 +5,9 @@ import io.kotest.core.spec.style.DescribeSpec
 import io.kotest.matchers.shouldBe
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.support.program
+import java.time.LocalDateTime
 
 class ProgramJpaEntityTest :
     DescribeSpec({
@@ -43,6 +45,62 @@ class ProgramJpaEntityTest :
                 shouldThrow<IllegalStateException> { target.unenroll() }
 
                 target.enrolledCount shouldBe 0
+            }
+        }
+
+        describe("displayStatusAt") {
+            val now = LocalDateTime.of(2026, 12, 10, 12, 0)
+
+            it("신청 마감 전이면 모집중이다") {
+                val target = program(startAt = now.plusDays(3), details = ProgramDetails(applicationEndAt = now.plusDays(1)))
+
+                target.displayStatusAt(now) shouldBe ProgramStatus.OPEN
+            }
+
+            it("신청 시작 전이어도 모집중으로 보되 신청은 받지 않는다") {
+                val target =
+                    program(
+                        startAt = now.plusDays(3),
+                        details = ProgramDetails(applicationStartAt = now.plusHours(1), applicationEndAt = now.plusDays(1)),
+                    )
+
+                target.displayStatusAt(now) shouldBe ProgramStatus.OPEN
+                target.acceptsApplicationsAt(now) shouldBe false
+            }
+
+            it("신청 마감이 지나면 저장된 상태가 모집중이어도 마감이다") {
+                val target = program(startAt = now.plusDays(3), details = ProgramDetails(applicationEndAt = now))
+
+                target.displayStatusAt(now) shouldBe ProgramStatus.CLOSED
+                target.acceptsApplicationsAt(now) shouldBe false
+            }
+
+            it("관리자가 마감한 프로그램은 신청 마감 전이어도 마감이다") {
+                program(startAt = now.plusDays(3), status = ProgramStatus.CLOSED).displayStatusAt(now) shouldBe ProgramStatus.CLOSED
+            }
+
+            it("프로그램이 시작하면 종료다") {
+                program(startAt = now, status = ProgramStatus.CLOSED).displayStatusAt(now) shouldBe ProgramStatus.ENDED
+                program(startAt = now.minusDays(1)).displayStatusAt(now) shouldBe ProgramStatus.ENDED
+            }
+
+            it("취소된 프로그램은 시작 후에도 취소 상태를 유지한다") {
+                program(startAt = now.minusDays(1), status = ProgramStatus.CANCELLED).displayStatusAt(now) shouldBe ProgramStatus.CANCELLED
+            }
+        }
+
+        describe("isTargetGrade") {
+            it("대상 학년을 정하지 않았으면 모든 학년이 대상이다") {
+                program().isTargetGrade(1) shouldBe true
+                program().isTargetGrade(null) shouldBe true
+            }
+
+            it("대상 학년에 없는 학년이나 학년 정보가 없는 학생은 대상이 아니다") {
+                val target = program(details = ProgramDetails(targetGrades = listOf(2, 3)))
+
+                target.isTargetGrade(3) shouldBe true
+                target.isTargetGrade(1) shouldBe false
+                target.isTargetGrade(null) shouldBe false
             }
         }
     })
