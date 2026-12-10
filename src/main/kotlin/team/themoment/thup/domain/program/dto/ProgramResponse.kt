@@ -3,6 +3,7 @@ package team.themoment.thup.domain.program.dto
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
+import team.themoment.thup.domain.program.entity.constant.ProgramType
 import java.time.LocalDateTime
 
 data class ProgramResponse(
@@ -13,7 +14,7 @@ data class ProgramResponse(
     val enrolledCount: Int,
     val remainingSeats: Int,
     val createdAt: LocalDateTime?,
-    val type: String?,
+    val type: ProgramType?,
     val description: String?,
     val speaker: String?,
     val relatedCompany: String?,
