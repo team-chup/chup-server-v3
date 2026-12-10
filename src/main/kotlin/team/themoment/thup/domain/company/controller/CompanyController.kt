@@ -4,26 +4,90 @@ import io.swagger.v3.oas.annotations.Operation
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.responses.ApiResponses
 import io.swagger.v3.oas.annotations.tags.Tag
+import org.springframework.core.io.Resource
+import org.springframework.http.CacheControl
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.multipart.MultipartFile
+import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.company.dto.CompanyResponse
+import team.themoment.thup.domain.company.dto.CompanySummaryResponse
 import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.service.CreateCompanyService
+import team.themoment.thup.domain.company.service.DeleteCompanyLogoService
+import team.themoment.thup.domain.company.service.ModifyCompanyLogoService
 import team.themoment.thup.domain.company.service.ModifyCompanyService
 import team.themoment.thup.domain.company.service.QueryAdminCompaniesService
+import team.themoment.thup.domain.company.service.QueryCompaniesService
+import team.themoment.thup.domain.company.service.QueryCompanyLogoService
+import java.time.Duration
 
 @RestController
 @Tag(name = "Company", description = "기업 API")
 class CompanyController(
+    private val queryCompaniesService: QueryCompaniesService,
+    private val queryCompanyLogoService: QueryCompanyLogoService,
     private val queryAdminCompaniesService: QueryAdminCompaniesService,
     private val createCompanyService: CreateCompanyService,
     private val modifyCompanyService: ModifyCompanyService,
+    private val modifyCompanyLogoService: ModifyCompanyLogoService,
+    private val deleteCompanyLogoService: DeleteCompanyLogoService,
 ) {
+    @Operation(
+        summary = "기업 목록",
+        description =
+            "등록된 기업을 기업명 순으로 조회합니다. type을 생략하면 전체, 보내면 해당 유형의 기업만 조회하고, q를 보내면 기업명으로 검색합니다. " +
+                "recruitingJobCount는 이 기업에 연결된 모집중 공고 수(교내·외부 포함)입니다. " +
+                "logoUrl은 로고 조회 API 경로이며 로고가 없으면 null입니다.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "조회 성공"),
+        ApiResponse(responseCode = "400", description = "잘못된 기업 유형"),
+        ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+    )
+    @GetMapping("/api/companies")
+    fun queryCompanies(
+        @RequestParam(required = false) q: String?,
+        @RequestParam(required = false) type: CompanyType?,
+    ): List<CompanySummaryResponse> = queryCompaniesService.execute(q, type)
+
+    @Operation(
+        summary = "기업 로고 조회",
+        description = "기업 로고 이미지를 반환합니다. 목록의 logoUrl을 그대로 사용하면 로고가 바뀔 때 주소도 바뀌어 캐시된 이전 이미지가 보이지 않습니다.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "조회 성공"),
+        ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        ApiResponse(responseCode = "404", description = "기업 또는 로고를 찾을 수 없음"),
+    )
+    @GetMapping("/api/companies/{companyId}/logo")
+    fun queryCompanyLogo(
+        @PathVariable companyId: Long,
+    ): ResponseEntity<Resource> {
+        // 이미지 응답이라 공통 응답으로 감싸지 않는 경로(not-wrapping-urls)다.
+        // 여기서 예외를 그대로 던지면 HTTP 상태가 200으로 나가므로 직접 상태를 지정한다
+        val logo =
+            try {
+                queryCompanyLogoService.execute(companyId)
+            } catch (e: ExpectedException) {
+                return ResponseEntity.status(e.statusCode).build()
+            }
+        return ResponseEntity
+            .ok()
+            .cacheControl(CacheControl.maxAge(Duration.ofDays(30)).cachePrivate())
+            .contentType(logo.mediaType)
+            .body(logo.resource)
+    }
+
     @Operation(
         summary = "기업 목록(관리자)",
         description = "등록된 기업을 기업명 순으로 조회합니다. q를 보내면 기업명으로 검색합니다. 공고 등록·수정에 쓸 companyId를 고를 때 사용합니다.",
@@ -42,7 +106,8 @@ class CompanyController(
         summary = "기업 등록",
         description =
             "기업 정보를 등록합니다. name(최대 100자, 중복 불가)과 type은 필수이고, " +
-                "introduction(최대 2000자)과 homepageUrl(http(s), 최대 500자)은 선택입니다.",
+                "introduction(최대 2000자)과 homepageUrl(http(s), 최대 500자)은 선택입니다. " +
+                "기업이 연결되지 않은 공고 중 기업명이 같은 공고는 이 기업에 자동으로 연결하고, 공고의 기업 유형도 기업 정보를 따릅니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "등록 성공"),
@@ -75,6 +140,36 @@ class CompanyController(
         @PathVariable companyId: Long,
         @RequestBody request: CompanyRequest,
     ): CompanyResponse = modifyCompanyService.execute(companyId, request.name, request.type, request.introduction, request.homepageUrl)
+
+    @Operation(
+        summary = "기업 로고 등록·교체",
+        description = "기업 로고(PNG/JPG/WebP, 최대 5MB)를 등록합니다. 이미 로고가 있으면 교체합니다.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "등록 성공"),
+        ApiResponse(responseCode = "400", description = "지원하지 않는 이미지 형식"),
+        ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        ApiResponse(responseCode = "403", description = "권한 없음"),
+        ApiResponse(responseCode = "404", description = "기업을 찾을 수 없음"),
+        ApiResponse(responseCode = "413", description = "로고 용량 초과"),
+    )
+    @PutMapping(value = ["/api/admin/companies/{companyId}/logo"], consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
+    fun modifyCompanyLogo(
+        @PathVariable companyId: Long,
+        @RequestParam file: MultipartFile,
+    ): CompanyResponse = modifyCompanyLogoService.execute(companyId, file)
+
+    @Operation(summary = "기업 로고 삭제", description = "기업 로고를 삭제합니다. 로고가 없어도 성공으로 처리합니다.")
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "삭제 성공"),
+        ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        ApiResponse(responseCode = "403", description = "권한 없음"),
+        ApiResponse(responseCode = "404", description = "기업을 찾을 수 없음"),
+    )
+    @DeleteMapping("/api/admin/companies/{companyId}/logo")
+    fun deleteCompanyLogo(
+        @PathVariable companyId: Long,
+    ): CompanyResponse = deleteCompanyLogoService.execute(companyId)
 
     data class CompanyRequest(
         val name: String?,

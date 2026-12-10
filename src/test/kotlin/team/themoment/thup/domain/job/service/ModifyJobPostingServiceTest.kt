@@ -69,9 +69,10 @@ class ModifyJobPostingServiceTest :
             sourcePlatform: ExternalPlatform? = null,
             externalUrl: String? = null,
             companyId: Long? = null,
+            companyName: String = "더모먼트",
         ) = service.execute(
             10L,
-            "더모먼트",
+            companyName,
             companyType,
             "설명",
             EmploymentType.FULL_TIME,
@@ -90,6 +91,7 @@ class ModifyJobPostingServiceTest :
             clearAllMocks(answers = false)
             posting = jobPosting(id = 10L)
             every { jobPostingRepository.findById(10L) } returns Optional.of(posting)
+            every { companyRepository.findByName(any()) } returns null
             every { jobPositionRepository.findAllByJobPostingId(10L) } returns emptyList()
             every { attachmentRepository.findAllByJobPostingId(10L) } returns listOf(attachment(1L), attachment(2L))
             justRun { attachmentRepository.deleteAll(any<Iterable<AttachmentJpaEntity>>()) }
@@ -98,6 +100,10 @@ class ModifyJobPostingServiceTest :
             every { fileStorageService.store(any(), any()) } answers {
                 StoredFile("job-attachments/10/new.pdf", firstArg<MockMultipartFile>().originalFilename, 1L)
             }
+        }
+
+        it("회사명의 앞뒤 공백을 지운다") {
+            modify(companyName = " 새 이름 ").companyName shouldBe "새 이름"
         }
 
         describe("기업 유형") {
@@ -137,6 +143,24 @@ class ModifyJobPostingServiceTest :
                 response.company?.id shouldBe 5L
                 response.companyName shouldBe "연결기업"
                 response.companyType shouldBe CompanyType.MOU
+            }
+
+            it("연결된 기업이 없으면 companyId를 생략해도 이름이 같은 기업을 연결한다") {
+                every { companyRepository.findByName("등록된 기업") } returns
+                    company(id = 7L, name = "등록된 기업", type = CompanyType.FOREIGN)
+
+                val response = modify(companyName = " 등록된 기업 ")
+
+                response.company?.id shouldBe 7L
+                response.companyType shouldBe CompanyType.FOREIGN
+            }
+
+            it("이미 연결된 기업이 있으면 이름이 같은 다른 기업으로 바꾸지 않는다") {
+                posting = jobPosting(id = 10L, company = company(id = 5L, name = "연결기업", type = CompanyType.MOU))
+                every { jobPostingRepository.findById(10L) } returns Optional.of(posting)
+                every { companyRepository.findByName("등록된 기업") } returns company(id = 7L, name = "등록된 기업")
+
+                modify(companyName = "등록된 기업").company?.id shouldBe 5L
             }
 
             it("없는 기업이면 404를 반환한다") {

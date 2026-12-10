@@ -10,10 +10,12 @@ import team.themoment.thup.domain.company.entity.CompanyJpaEntity
 import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.company.util.CompanyInputValidator
+import team.themoment.thup.domain.job.repository.JobPostingRepository
 
 @Service
 class CreateCompanyService(
     private val companyRepository: CompanyRepository,
+    private val jobPostingRepository: JobPostingRepository,
 ) {
     @Transactional
     fun execute(
@@ -41,6 +43,10 @@ class CreateCompanyService(
                 // 같은 이름이 동시에 등록되면 위 중복 확인을 통과하고 DB 유니크 제약에서 걸린다
                 throw ExpectedException("이미 등록된 기업입니다.", HttpStatus.CONFLICT)
             }
+
+        // 기업을 등록하기 전에 같은 기업명으로 올린 공고를 이 기업의 공고로 연결한다
+        jobPostingRepository.findAllByCompanyIsNullAndCompanyName(saved.name).forEach { it.linkCompany(saved) }
+
         return CompanyResponse.from(saved)
     }
 }

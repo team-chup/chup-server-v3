@@ -95,6 +95,8 @@ sdk:
       - "/v3/api-docs/**"
       - "/swagger-ui/**"
       - "/api/auth/datagsm/callback"
+      # 기업 목록을 열 때마다 로고 이미지 전체가 응답 로그에 찍히지 않게 한다
+      - "/api/companies/*/logo"
       # 신청자 목록 응답에 학번·이메일·전화번호가 담겨 있어 로그에 남기지 않는다
       - "/api/admin/programs/*/applicants"
 
@@ -109,6 +111,7 @@ sdk:
       # 파일 다운로드(ResponseEntity<Resource>) 응답은 CommonApiResponse로 감싸면
       # 바이너리 바디가 깨져서 200에 빈 파일이 응답된다 (QA 중 발견).
       - "/api/jobs/*/attachments/*"
+      - "/api/companies/*/logo"
       - "/api/admin/applicants/*/resume"
       - "/api/admin/applicants/zip"
       - "/api/admin/transport-subsidies/*/evidence"

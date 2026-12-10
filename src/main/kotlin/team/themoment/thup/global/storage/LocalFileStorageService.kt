@@ -21,7 +21,8 @@ class LocalFileStorageService(
         directory: String,
     ): StoredFile {
         val originalFileName = StringUtils.cleanPath(file.originalFilename ?: "file")
-        val extension = StringUtils.getFilenameExtension(originalFileName)
+        // 확장자가 너무 길면 저장 키가 DB 컬럼 길이를 넘으므로 붙이지 않는다
+        val extension = StringUtils.getFilenameExtension(originalFileName)?.takeIf { it.length <= MAX_EXTENSION_LENGTH }
         val storedFileName = UUID.randomUUID().toString() + (if (extension == null) "" else ".$extension")
         val storageKey = "$directory/$storedFileName"
 
@@ -59,5 +60,9 @@ class LocalFileStorageService(
             throw ExpectedException("잘못된 파일 경로입니다.", HttpStatus.BAD_REQUEST)
         }
         return target
+    }
+
+    companion object {
+        private const val MAX_EXTENSION_LENGTH = 10
     }
 }

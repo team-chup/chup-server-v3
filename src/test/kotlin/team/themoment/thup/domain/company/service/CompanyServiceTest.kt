@@ -15,13 +15,12 @@ import team.themoment.thup.domain.company.repository.CompanyRepository
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosting
-import java.util.Optional
 
 class CompanyServiceTest :
     DescribeSpec({
         val companyRepository = mockk<CompanyRepository>()
         val jobPostingRepository = mockk<JobPostingRepository>()
-        val createService = CreateCompanyService(companyRepository)
+        val createService = CreateCompanyService(companyRepository, jobPostingRepository)
         val modifyService = ModifyCompanyService(companyRepository, jobPostingRepository)
 
         beforeEach {
@@ -29,8 +28,9 @@ class CompanyServiceTest :
             every { companyRepository.existsByName(any()) } returns false
             every { companyRepository.existsByNameAndIdNot(any(), any()) } returns false
             every { companyRepository.saveAndFlush(any()) } answers { firstArg() }
-            every { companyRepository.findById(5L) } answers { Optional.of(company(id = 5L)) }
+            every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L) }
             every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
+            every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName(any()) } returns emptyList()
         }
 
         describe("기업 등록") {
@@ -70,6 +70,16 @@ class CompanyServiceTest :
                     createService.execute("더모먼트", CompanyType.MOU, null, null)
                 }.statusCode shouldBe HttpStatus.CONFLICT
             }
+
+            it("기업명이 같고 아직 연결되지 않은 공고를 이 기업에 연결한다") {
+                val posting = jobPosting(companyType = CompanyType.GENERAL)
+                every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName("더모먼트") } returns listOf(posting)
+
+                createService.execute(" 더모먼트 ", CompanyType.MOU, null, null)
+
+                posting.company?.name shouldBe "더모먼트"
+                posting.companyType shouldBe CompanyType.MOU
+            }
         }
 
         describe("기업 수정") {
@@ -92,6 +102,16 @@ class CompanyServiceTest :
                 posting.companyType shouldBe CompanyType.GENERAL
             }
 
+            it("바꾼 기업명과 이름이 같고 아직 연결되지 않은 공고를 이 기업에 연결한다") {
+                val posting = jobPosting(companyName = "새 이름", companyType = CompanyType.GENERAL)
+                every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName("새 이름") } returns listOf(posting)
+
+                modifyService.execute(5L, " 새 이름 ", null, null, null)
+
+                posting.company?.id shouldBe 5L
+                posting.companyType shouldBe CompanyType.MOU
+            }
+
             it("다른 기업이 쓰는 이름이면 409를 반환한다") {
                 every { companyRepository.existsByNameAndIdNot("다른 기업", 5L) } returns true
 
@@ -109,7 +129,7 @@ class CompanyServiceTest :
             }
 
             it("없는 기업이면 404를 반환한다") {
-                every { companyRepository.findById(404L) } returns Optional.empty()
+                every { companyRepository.findByIdForUpdate(404L) } returns null
 
                 shouldThrow<ExpectedException> {
                     modifyService.execute(404L, "이름", null, null, null)
