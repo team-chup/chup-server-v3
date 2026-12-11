@@ -21,7 +21,7 @@ object ProgramInputValidator {
         title: String?,
         startAt: LocalDateTime?,
         capacity: Int?,
-        // 수정 시 이미 신청한 인원. 정원을 이보다 줄일 수 없다
+        // 수정 시 이미 확정된 인원. 정원을 이보다 줄일 수 없다
         enrolledCount: Int = 0,
     ): ValidInput {
         val trimmedTitle = title?.trim()
@@ -38,7 +38,7 @@ object ProgramInputValidator {
             throw ExpectedException("정원은 1명 이상이어야 합니다.", HttpStatus.BAD_REQUEST)
         }
         if (capacity < enrolledCount) {
-            throw ExpectedException("정원은 현재 신청 인원(${enrolledCount}명)보다 적을 수 없습니다.", HttpStatus.BAD_REQUEST)
+            throw ExpectedException("정원은 현재 확정 인원(${enrolledCount}명)보다 적을 수 없습니다.", HttpStatus.BAD_REQUEST)
         }
         return ValidInput(trimmedTitle, startAt, capacity)
     }

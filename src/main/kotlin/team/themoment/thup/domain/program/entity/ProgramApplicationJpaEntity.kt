@@ -8,10 +8,12 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.GeneratedValue
 import jakarta.persistence.GenerationType
 import jakarta.persistence.Id
+import jakarta.persistence.Index
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import org.hibernate.annotations.ColumnDefault
 import org.hibernate.annotations.CreationTimestamp
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.user.entity.UserJpaEntity
@@ -21,6 +23,7 @@ import java.time.LocalDateTime
 @Table(
     name = "tb_program_application",
     uniqueConstraints = [UniqueConstraint(columnNames = ["program_id", "user_id"])],
+    indexes = [Index(name = "idx_program_application_user_applied", columnList = "user_id, applied_at")],
 )
 class ProgramApplicationJpaEntity(
     @ManyToOne(fetch = FetchType.LAZY)
@@ -32,9 +35,14 @@ class ProgramApplicationJpaEntity(
     status: ProgramApplicationStatus,
 ) {
     @Enumerated(EnumType.STRING)
+    @ColumnDefault("'CONFIRMED'")
     @Column(name = "status", nullable = false, length = 20)
     var status: ProgramApplicationStatus = status
         protected set
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "attendance", length = 16)
+    var attendance: ProgramAttendance? = null
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -46,4 +54,8 @@ class ProgramApplicationJpaEntity(
     @Column(name = "applied_at", nullable = false, updatable = false)
     var appliedAt: LocalDateTime? = null
         protected set
+
+    fun recordSelection(status: ProgramApplicationStatus) {
+        this.status = status
+    }
 }

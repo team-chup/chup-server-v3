@@ -11,19 +11,20 @@ import team.themoment.thup.domain.program.repository.ProgramRepository
 class DeleteProgramService(
     private val programRepository: ProgramRepository,
     private val programApplicationRepository: ProgramApplicationRepository,
+    private val attachments: ProgramAttachments,
 ) {
     @Transactional
     fun execute(programId: Long) {
-        // 삭제 판단 중에 신청이 들어오지 않도록 신청과 같은 잠금을 건다
+        // 삭제 판단 중에 신청이 들어오지 않도록 신청과 같은 잠금을 건다.
         val program =
             programRepository.findByIdForUpdate(programId)
                 ?: throw ExpectedException("프로그램을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
-
-        // 신청자가 있으면 신청 내역을 보존하기 위해 지우지 않고 취소 상태로 바꾼다
+        // 신청자가 있으면 삭제 대신 취소하여 신청 내역을 보존한다.
         if (programApplicationRepository.existsByProgramId(programId)) {
             program.cancel()
             return
         }
+        attachments.removeAll(programId)
         programRepository.delete(program)
     }
 }

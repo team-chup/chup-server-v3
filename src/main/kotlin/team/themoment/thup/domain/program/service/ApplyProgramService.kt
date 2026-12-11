@@ -7,10 +7,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.dto.StudentProgramResponse
-import team.themoment.thup.domain.program.entity.ProgramApplicationJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
-import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
 import team.themoment.thup.domain.user.entity.constant.Role
 import team.themoment.thup.domain.user.repository.UserRepository
@@ -21,7 +19,7 @@ import java.time.LocalDateTime
 @Service
 class ApplyProgramService(
     private val programRepository: ProgramRepository,
-    private val programApplicationRepository: ProgramApplicationRepository,
+    private val enrollment: ProgramEnrollment,
     private val userRepository: UserRepository,
 ) {
     @Transactional
@@ -43,18 +41,15 @@ class ApplyProgramService(
             programRepository.findByIdForUpdate(programId)
                 ?: throw ExpectedException("프로그램을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
 
+        val now = LocalDateTime.now(AppTimeZone.KST)
         if (program.isCancelled) {
             throw ExpectedException("취소된 프로그램입니다.", HttpStatus.CONFLICT)
         }
-        if (!program.startAt.isAfter(LocalDateTime.now(AppTimeZone.KST))) {
+        if (!program.startAt.isAfter(now)) {
             throw ExpectedException("이미 시작한 프로그램입니다.", HttpStatus.CONFLICT)
         }
-        if (programApplicationRepository.existsByProgramIdAndUserId(programId, userId)) {
-            throw ExpectedException("이미 신청한 프로그램입니다.", HttpStatus.CONFLICT)
-        }
-        // 검토 후 선발도 정원이 찼으면 대기 신청을 받지 않는다
-        if (program.isFull) {
-            throw ExpectedException("정원이 마감된 프로그램입니다.", HttpStatus.CONFLICT)
+        if (!program.acceptsApplicationsAt(now)) {
+            throw ExpectedException("현재 신청할 수 없는 프로그램입니다.", HttpStatus.CONFLICT)
         }
 
         // 선착순은 신청 즉시 확정해 정원에 반영하고, 검토 후 선발은 관리자가 확정할 때까지 대기로 둔다
@@ -63,10 +58,7 @@ class ApplyProgramService(
                 ProgramSelectionType.FIRST_COME -> ProgramApplicationStatus.CONFIRMED
                 ProgramSelectionType.REVIEW -> ProgramApplicationStatus.PENDING
             }
-        if (status == ProgramApplicationStatus.CONFIRMED) {
-            program.enroll()
-        }
-        programApplicationRepository.save(ProgramApplicationJpaEntity(program = program, user = foundUser, status = status))
+        enrollment.register(program, foundUser, status)
 
         return StudentProgramResponse.from(program, applicationStatus = status)
     }
