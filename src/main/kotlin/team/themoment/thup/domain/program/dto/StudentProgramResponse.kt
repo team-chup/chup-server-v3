@@ -4,6 +4,7 @@ import team.themoment.thup.domain.program.entity.ProgramJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
+import team.themoment.thup.domain.program.entity.constant.ProgramType
 import java.time.LocalDateTime
 
 data class StudentProgramResponse(
@@ -19,7 +20,7 @@ data class StudentProgramResponse(
     val selectionType: ProgramSelectionType,
     val applicationStartAt: LocalDateTime?,
     val applicationEndAt: LocalDateTime?,
-    val type: String?,
+    val type: ProgramType?,
     val description: String?,
     val speaker: String?,
     val relatedCompany: String?,

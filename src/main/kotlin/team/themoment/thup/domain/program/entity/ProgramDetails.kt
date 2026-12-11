@@ -3,12 +3,16 @@ package team.themoment.thup.domain.program.entity
 import jakarta.persistence.Column
 import jakarta.persistence.Convert
 import jakarta.persistence.Embeddable
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
+import team.themoment.thup.domain.program.entity.constant.ProgramType
 import java.time.LocalDateTime
 
 @Embeddable
 class ProgramDetails(
-    @Column(name = "type", length = 50)
-    val type: String? = null,
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type", length = 20)
+    val type: ProgramType? = null,
     @Column(name = "description", length = 4000)
     val description: String? = null,
     @Column(name = "speaker", length = 100)

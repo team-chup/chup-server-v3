@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PatchMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
@@ -25,8 +26,11 @@ import team.themoment.thup.domain.program.dto.ProgramAttendanceResponse
 import team.themoment.thup.domain.program.dto.ProgramResponse
 import team.themoment.thup.domain.program.dto.ProgramWriteRequest
 import team.themoment.thup.domain.program.dto.StudentProgramResponse
+import team.themoment.thup.domain.program.dto.StudentProgramSummaryResponse
 import team.themoment.thup.domain.program.entity.ProgramAttendance
+import team.themoment.thup.domain.program.entity.constant.ProgramRecruitmentStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
+import team.themoment.thup.domain.program.entity.constant.ProgramType
 import team.themoment.thup.domain.program.service.ApplyProgramService
 import team.themoment.thup.domain.program.service.CancelProgramApplicationService
 import team.themoment.thup.domain.program.service.ChangeProgramStatusService
@@ -37,14 +41,14 @@ import team.themoment.thup.domain.program.service.ManageProgramApplicantsService
 import team.themoment.thup.domain.program.service.ModifyProgramService
 import team.themoment.thup.domain.program.service.QueryProgramApplicantsService
 import team.themoment.thup.domain.program.service.QueryProgramsService
-import team.themoment.thup.domain.program.service.QueryUpcomingProgramsService
+import team.themoment.thup.domain.program.service.QueryStudentProgramsService
 import team.themoment.thup.global.security.userId
 import team.themoment.thup.global.storage.FileDownloadResponses
 
 @RestController
 @Tag(name = "Program", description = "교내 취업 프로그램 API")
 class ProgramController(
-    private val queryUpcomingProgramsService: QueryUpcomingProgramsService,
+    private val queryStudentProgramsService: QueryStudentProgramsService,
     private val applyProgramService: ApplyProgramService,
     private val cancelProgramApplicationService: CancelProgramApplicationService,
     private val queryProgramsService: QueryProgramsService,
@@ -57,17 +61,29 @@ class ProgramController(
     private val exportProgramApplicantsService: ExportProgramApplicantsService,
 ) {
     @Operation(
-        summary = "다가오는 프로그램 목록",
-        description = "아직 시작하지 않은 교내 취업 프로그램을 일시 오름차순으로 조회합니다. applied는 로그인한 학생의 신청 여부입니다.",
+        summary = "프로그램 목록",
+        description =
+            "교내 취업 프로그램 목록을 조회합니다. 취소된 프로그램은 제외합니다. " +
+                "type(LECTURE 특강 / MENTORING 멘토링 / MOCK_INTERVIEW 모의면접 / COMPANY_BRIEFING 기업설명회 / ETC 기타)과 " +
+                "status(OPEN 모집중 / CLOSED 마감 / ENDED 종료)로 거를 수 있으며, 생략하면 전체를 반환합니다. " +
+                "status는 현재 시각 기준으로, 신청 마감이 지나면 CLOSED, 프로그램이 시작하면 ENDED입니다. " +
+                "모집중 → 마감 → 종료 순으로 정렬하며, 모집중·마감은 진행 일시가 가까운 순, 종료는 최근 순입니다. " +
+                "applicationStartAt은 신청 시작 시각(null이면 등록 직후부터)으로, 신청 시작 전에는 status가 OPEN이어도 applicable이 false입니다. " +
+                "applicationDeadline은 신청 마감 시각(따로 정하지 않았으면 진행 일시), applicationDDay는 마감까지 남은 일수(마감 당일 0, 모집중이 아니면 null)입니다. " +
+                "eligible은 로그인한 학생이 대상 학년인지, applicable은 지금 신청할 수 있는지입니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "조회 성공"),
+        ApiResponse(responseCode = "400", description = "잘못된 유형 또는 상태 필터"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        ApiResponse(responseCode = "404", description = "사용자를 찾을 수 없음"),
     )
     @GetMapping("/api/programs")
-    fun queryUpcomingPrograms(
+    fun queryStudentPrograms(
         @AuthenticationPrincipal user: OAuth2User,
-    ): List<StudentProgramResponse> = queryUpcomingProgramsService.execute(user)
+        @RequestParam(required = false) type: ProgramType?,
+        @RequestParam(required = false) status: ProgramRecruitmentStatus?,
+    ): List<StudentProgramSummaryResponse> = queryStudentProgramsService.execute(user, type, status)
 
     @Operation(summary = "프로그램 신청", description = "모집 중인 프로그램에 신청합니다. 선착순은 즉시 확정되고 검토 후 선발은 대기합니다.")
     @ApiResponses(
