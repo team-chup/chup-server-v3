@@ -37,7 +37,7 @@ class ModifyJobPostingService(
     @Transactional
     fun execute(
         jobId: Long,
-        companyName: String,
+        companyName: String?,
         companyType: CompanyType?,
         description: String,
         employmentType: EmploymentType,
@@ -56,17 +56,19 @@ class ModifyJobPostingService(
         val jobPosting =
             jobPostingRepository.findByIdOrNull(jobId)
                 ?: throw ExpectedException("공고를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
+        // companyName을 생략하면 기존 기업명을 유지한다
+        val newCompanyName = companyName?.trim()?.ifEmpty { null } ?: jobPosting.companyName
         // companyId를 생략하면 기존 기업 연결을 유지하고, 연결된 기업이 없으면 이름이 같은 기업을 연결한다
         val company =
             if (companyId == null) {
-                jobPosting.company ?: companyRepository.findByName(companyName.trim())
+                jobPosting.company ?: companyRepository.findByName(newCompanyName)
             } else {
                 companyRepository.findByIdOrNull(companyId)
                     ?: throw ExpectedException("기업을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
             }
         // companyType을 생략하면 기존 기업 유형을 유지한다
         jobPosting.update(
-            companyName.trim(),
+            newCompanyName,
             companyType ?: jobPosting.companyType,
             description,
             employmentType,
