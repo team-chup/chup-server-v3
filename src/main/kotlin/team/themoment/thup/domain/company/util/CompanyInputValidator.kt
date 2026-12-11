@@ -59,14 +59,14 @@ object CompanyInputValidator {
         mouStart: LocalDate?,
         mouEnd: LocalDate?,
     ) {
-        if (mouStart == null && mouEnd == null) {
+        if (type != CompanyType.MOU) {
+            if (mouStart != null || mouEnd != null) {
+                throw ExpectedException("협약 기간은 MOU 기업만 입력할 수 있습니다.", HttpStatus.BAD_REQUEST)
+            }
             return
         }
-        if (type != CompanyType.MOU) {
-            throw ExpectedException("협약 기간은 MOU 기업만 입력할 수 있습니다.", HttpStatus.BAD_REQUEST)
-        }
         if (mouStart == null || mouEnd == null) {
-            throw ExpectedException("협약 시작일과 종료일을 함께 입력해야 합니다.", HttpStatus.BAD_REQUEST)
+            throw ExpectedException("MOU 기업은 협약 시작일과 종료일을 모두 입력해야 합니다.", HttpStatus.BAD_REQUEST)
         }
         if (mouEnd.isBefore(mouStart)) {
             throw ExpectedException("협약 종료일은 시작일보다 빠를 수 없습니다.", HttpStatus.BAD_REQUEST)
