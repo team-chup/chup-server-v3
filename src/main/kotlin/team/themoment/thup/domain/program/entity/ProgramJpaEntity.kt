@@ -14,6 +14,7 @@ import org.hibernate.annotations.ColumnDefault
 import org.hibernate.annotations.CreationTimestamp
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.program.entity.constant.ProgramRecruitmentStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import java.time.LocalDateTime
@@ -94,11 +95,29 @@ class ProgramJpaEntity(
         this.status = status
     }
 
+    // 신청 마감 시각을 따로 정하지 않았으면 프로그램 시작 전까지 신청을 받는다
+    val applicationDeadline: LocalDateTime
+        get() = details.applicationEndAt ?: startAt
+
+    /**
+     * 학생에게 보여 줄 모집 상태.
+     * 관리자가 상태를 바꾸지 않아도 신청 마감이 지나면 마감, 프로그램이 시작하면 종료로 본다.
+     * 신청 시작 전인 프로그램은 모집중으로 보되 acceptsApplicationsAt은 false다.
+     * 취소된 프로그램은 학생 목록에 나오지 않으며, 신청을 받지 않도록 마감으로 본다.
+     */
+    fun recruitmentStatusAt(now: LocalDateTime): ProgramRecruitmentStatus =
+        when {
+            status == ProgramStatus.ENDED || !now.isBefore(startAt) -> ProgramRecruitmentStatus.ENDED
+            status != ProgramStatus.OPEN || !now.isBefore(applicationDeadline) -> ProgramRecruitmentStatus.CLOSED
+            else -> ProgramRecruitmentStatus.OPEN
+        }
+
     fun acceptsApplicationsAt(now: LocalDateTime): Boolean =
-        status == ProgramStatus.OPEN &&
-            now.isBefore(startAt) &&
-            details.applicationStartAt?.isAfter(now) != true &&
-            details.applicationEndAt?.isAfter(now) != false
+        recruitmentStatusAt(now) == ProgramRecruitmentStatus.OPEN &&
+            details.applicationStartAt?.isAfter(now) != true
+
+    // 대상 학년을 정하지 않았으면 모든 학년이 대상이다
+    fun isTargetGrade(grade: Int?): Boolean = details.targetGrades?.contains(grade) ?: true
 
     /**
      * 확정된 신청 1건을 정원에 반영한다.
