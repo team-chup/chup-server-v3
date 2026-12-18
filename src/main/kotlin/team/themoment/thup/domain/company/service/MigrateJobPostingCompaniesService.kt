@@ -20,7 +20,7 @@ class MigrateJobPostingCompaniesService(
      */
     @Transactional
     fun execute(): MigrationResult {
-        val createdCompanyNames = mutableListOf<String>()
+        val createdCompanies = mutableListOf<CompanyJpaEntity>()
         // 기업명 유니크 제약이 대소문자를 구분하지 않으므로 같은 기준으로 묶는다
         val postingsByName =
             jobPostingRepository
@@ -35,19 +35,21 @@ class MigrateJobPostingCompaniesService(
                 companyRepository.findByName(name)
                     ?: companyRepository
                         .save(CompanyJpaEntity(name = name, type = resolveType(postings)))
-                        .also { createdCompanyNames += it.name }
+                        .also { createdCompanies += it }
             postings.forEach { it.linkCompany(company) }
         }
 
         return MigrationResult(
             linkedPostingCount = postingsByName.values.sumOf { it.size },
-            createdCompanyNames = createdCompanyNames,
+            createdCompanyNames = createdCompanies.map { it.name },
+            createdMouCompanyNames = createdCompanies.filter { it.type == CompanyType.MOU }.map { it.name },
         )
     }
 
     /**
      * 유형을 고르지 않은 공고는 GENERAL로 저장돼 있어 실제 일반 기업인지 알 수 없으므로 기타로 등록한다.
      * 관리자가 고른 다른 유형이 있으면 공고의 기업 유형이 바뀌지 않도록 가장 최근 공고의 유형을 따른다.
+     * MOU도 그대로 등록한다. 공고에는 협약 기간이 없으므로 비워 두고 관리자가 입력하게 한다.
      */
     private fun resolveType(latestFirst: List<JobPostingJpaEntity>): CompanyType =
         latestFirst.map { it.companyType }.firstOrNull { it != CompanyType.GENERAL } ?: CompanyType.ETC
@@ -55,5 +57,7 @@ class MigrateJobPostingCompaniesService(
     data class MigrationResult(
         val linkedPostingCount: Int,
         val createdCompanyNames: List<String>,
+        // 협약 기간을 관리자가 입력해야 하는 기업
+        val createdMouCompanyNames: List<String>,
     )
 }

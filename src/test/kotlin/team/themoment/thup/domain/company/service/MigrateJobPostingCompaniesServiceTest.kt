@@ -38,12 +38,13 @@ class MigrateJobPostingCompaniesServiceTest :
 
             result.linkedPostingCount shouldBe 2
             result.createdCompanyNames shouldContainExactly listOf("Acme")
+            result.createdMouCompanyNames.shouldBeEmpty()
             postings.map { it.company?.name } shouldContainExactly listOf("Acme", "Acme")
             postings.map { it.companyName } shouldContainExactly listOf("Acme", "Acme")
             postings.map { it.companyType } shouldContainExactly listOf(CompanyType.ETC, CompanyType.ETC)
         }
 
-        it("공고에 고른 유형이 있으면 가장 최근에 고른 유형으로 등록한다") {
+        it("공고에 고른 유형이 있으면 가장 최근에 고른 유형으로 등록하고, MOU이면 협약 기간 입력 대상으로 알린다") {
             every { jobPostingRepository.findAllByCompanyIsNull() } returns
                 listOf(
                     jobPosting(id = 1L, companyType = CompanyType.FOREIGN),
@@ -51,7 +52,7 @@ class MigrateJobPostingCompaniesServiceTest :
                     jobPosting(id = 3L, companyType = CompanyType.GENERAL),
                 )
 
-            service.execute()
+            service.execute().createdMouCompanyNames shouldContainExactly listOf("더모먼트")
 
             verify(exactly = 1) { companyRepository.save(match { it.type == CompanyType.MOU }) }
         }

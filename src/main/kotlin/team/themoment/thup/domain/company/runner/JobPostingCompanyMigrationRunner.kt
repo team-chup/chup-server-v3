@@ -30,6 +30,12 @@ class JobPostingCompanyMigrationRunner(
                     result.createdCompanyNames.joinToString(", "),
                 )
             }
+            if (result.createdMouCompanyNames.isNotEmpty()) {
+                log.warn(
+                    "Created MOU companies without agreement period. An admin must fill it in. companies={}",
+                    result.createdMouCompanyNames.joinToString(", "),
+                )
+            }
         } catch (e: Exception) {
             log.error("Failed to migrate job posting companies.", e)
         }
