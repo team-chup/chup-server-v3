@@ -1,5 +1,6 @@
 package team.themoment.thup.domain.program.service
 
+import org.springframework.data.domain.Limit
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.HttpStatus
 import org.springframework.security.oauth2.core.user.OAuth2User
@@ -9,7 +10,6 @@ import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.dto.StudentProgramSummaryResponse
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramRecruitmentStatus
-import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramType
 import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
@@ -37,22 +37,15 @@ class QueryStudentProgramsService(
                 ?: throw ExpectedException("사용자를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
 
         val now = LocalDateTime.now(clock)
-        // 모집중·마감은 시작 전인 프로그램뿐이므로, 계속 쌓이는 지난 프로그램은 쿼리에서 뺀다
-        val startAfter = now.takeIf { status == ProgramRecruitmentStatus.OPEN || status == ProgramRecruitmentStatus.CLOSED }
-        // 모집 상태는 저장된 상태와 현재 시각으로 정해지므로 조회한 뒤 거른다
-        val programs =
-            programRepository
-                .findAllForStudents(ProgramStatus.CANCELLED, type, startAfter)
-                .map { DisplayedProgram(it, it.recruitmentStatusAt(now)) }
-                .filter { status == null || it.status == status }
+        val programs = findUpcoming(type, status, now) + findEnded(type, status, now)
         if (programs.isEmpty()) return emptyList()
 
         val applicationStatusByProgramId =
             programApplicationRepository
-                .findAllByUserIdAndProgramIdIn(user.userId, programs.mapNotNull { it.program.id })
+                .findAllByUserIdAndProgramIdIn(user.userId, programs.mapNotNull { it.id })
                 .associate { it.program.id to it.status }
 
-        return sort(programs).map { (program, _) ->
+        return programs.map { program ->
             val applicationStatus = applicationStatusByProgramId[program.id]
             val eligible = program.isTargetGrade(student.grade)
             // 신청 API의 검사 조건과 같게 맞춘다
@@ -66,15 +59,31 @@ class QueryStudentProgramsService(
         }
     }
 
-    // 모집중 → 마감 → 종료 순으로 보여 준다. 모집중·마감은 진행 일시가 가까운 순, 종료는 최근에 열린 순이다
-    private fun sort(programs: List<DisplayedProgram>): List<DisplayedProgram> {
-        val (ended, upcoming) = programs.partition { it.status == ProgramRecruitmentStatus.ENDED }
-        return upcoming.sortedWith(compareBy({ it.status != ProgramRecruitmentStatus.OPEN }, { it.program.startAt })) +
-            ended.sortedByDescending { it.program.startAt }
+    // 모집중 → 마감 순으로, 같은 상태끼리는 진행 일시가 가까운 순으로 보여 준다
+    private fun findUpcoming(
+        type: ProgramType?,
+        status: ProgramRecruitmentStatus?,
+        now: LocalDateTime,
+    ): List<ProgramJpaEntity> {
+        if (status == ProgramRecruitmentStatus.ENDED) return emptyList()
+        // 모집중과 마감은 저장된 상태와 현재 시각으로 정해지므로 조회한 뒤 나눈다
+        return programRepository
+            .findAllUpcomingForStudents(type, now)
+            .filter { status == null || it.recruitmentStatusAt(now) == status }
+            .sortedWith(compareBy({ it.recruitmentStatusAt(now) != ProgramRecruitmentStatus.OPEN }, { it.startAt }))
     }
 
-    private data class DisplayedProgram(
-        val program: ProgramJpaEntity,
-        val status: ProgramRecruitmentStatus,
-    )
+    // 종료된 프로그램은 계속 쌓이므로 최근에 열린 것부터 일정 개수만 보여 준다
+    private fun findEnded(
+        type: ProgramType?,
+        status: ProgramRecruitmentStatus?,
+        now: LocalDateTime,
+    ): List<ProgramJpaEntity> {
+        if (status != null && status != ProgramRecruitmentStatus.ENDED) return emptyList()
+        return programRepository.findRecentEndedForStudents(type, now, Limit.of(ENDED_PROGRAM_LIMIT))
+    }
+
+    companion object {
+        private const val ENDED_PROGRAM_LIMIT = 50
+    }
 }

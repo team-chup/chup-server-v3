@@ -9,6 +9,7 @@ import io.mockk.clearAllMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.springframework.data.domain.Limit
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.entity.ProgramApplicationJpaEntity
@@ -49,23 +50,21 @@ class QueryStudentProgramsServiceTest :
         val closed = program(id = 3L, startAt = now.plusDays(2), details = ProgramDetails(applicationEndAt = now.minusHours(1)))
         val endedRecently = program(id = 4L, startAt = now.minusDays(1))
         val endedEarlier = program(id = 5L, startAt = now.minusDays(3), status = ProgramStatus.ENDED)
-        val all = listOf(endedEarlier, closed, openLater, endedRecently, openSooner)
-        val upcoming = listOf(closed, openLater, openSooner)
 
         fun givenPrograms(
-            programs: List<ProgramJpaEntity>,
+            upcoming: List<ProgramJpaEntity>,
+            ended: List<ProgramJpaEntity> = emptyList(),
             type: ProgramType? = null,
-            startAfter: LocalDateTime? = null,
         ) {
-            every { programRepository.findAllForStudents(ProgramStatus.CANCELLED, type, startAfter) } returns programs
+            every { programRepository.findAllUpcomingForStudents(type, now) } returns upcoming
+            every { programRepository.findRecentEndedForStudents(type, now, any()) } returns ended
         }
 
         beforeEach {
             clearAllMocks(answers = false)
             every { userRepository.findById(1L) } returns Optional.of(user(id = 1L, grade = 3))
             every { programApplicationRepository.findAllByUserIdAndProgramIdIn(1L, any()) } returns emptyList()
-            givenPrograms(all)
-            givenPrograms(upcoming, startAfter = now)
+            givenPrograms(upcoming = listOf(closed, openLater, openSooner), ended = listOf(endedRecently, endedEarlier))
         }
 
         describe("프로그램 목록 조회") {
@@ -83,28 +82,30 @@ class QueryStudentProgramsServiceTest :
                     )
             }
 
-            it("모집중·마감 필터는 시작 전인 프로그램만 조회해 현재 시각 기준 모집 상태로 거른다") {
+            it("모집중·마감 필터는 종료된 프로그램을 조회하지 않고 현재 시각 기준 모집 상태로 거른다") {
                 service.execute(student, type = null, status = ProgramRecruitmentStatus.OPEN).map { it.id } shouldContainExactly
                     listOf(2L, 1L)
                 service.execute(student, type = null, status = ProgramRecruitmentStatus.CLOSED).map { it.id } shouldContainExactly
                     listOf(3L)
-                verify(exactly = 2) { programRepository.findAllForStudents(ProgramStatus.CANCELLED, null, now) }
+                verify(exactly = 0) { programRepository.findRecentEndedForStudents(any(), any(), any()) }
             }
 
-            it("종료 필터는 진행 일시로 거르지 않고 조회한다") {
+            it("종료 필터는 종료된 프로그램만 최근 50개까지 조회한다") {
                 service.execute(student, type = null, status = ProgramRecruitmentStatus.ENDED).map { it.id } shouldContainExactly
                     listOf(4L, 5L)
-                verify(exactly = 1) { programRepository.findAllForStudents(ProgramStatus.CANCELLED, null, null) }
+                verify(exactly = 1) { programRepository.findRecentEndedForStudents(null, now, Limit.of(50)) }
+                verify(exactly = 0) { programRepository.findAllUpcomingForStudents(any(), any()) }
             }
 
-            it("유형 필터는 조회 쿼리에 넘기고 취소된 프로그램은 제외한다") {
+            it("유형 필터는 모집중·마감과 종료 조회 쿼리에 모두 넘긴다") {
                 val lecture = program(id = 6L, startAt = now.plusDays(1), details = ProgramDetails(type = ProgramType.LECTURE))
                 givenPrograms(listOf(lecture), type = ProgramType.LECTURE)
 
                 val response = service.execute(student, type = ProgramType.LECTURE, status = null)
 
                 response.map { it.type } shouldContainExactly listOf(ProgramType.LECTURE)
-                verify(exactly = 1) { programRepository.findAllForStudents(ProgramStatus.CANCELLED, ProgramType.LECTURE, null) }
+                verify(exactly = 1) { programRepository.findAllUpcomingForStudents(ProgramType.LECTURE, now) }
+                verify(exactly = 1) { programRepository.findRecentEndedForStudents(ProgramType.LECTURE, now, Limit.of(50)) }
             }
 
             it("조건에 맞는 프로그램이 없으면 신청 내역을 조회하지 않는다") {
