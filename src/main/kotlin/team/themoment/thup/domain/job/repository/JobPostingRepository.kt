@@ -38,6 +38,8 @@ interface JobPostingRepository : JpaRepository<JobPostingJpaEntity, Long> {
         status: JobPostingStatus,
     ): Long
 
+    fun findAllByCompanyIsNull(): List<JobPostingJpaEntity>
+
     fun findAllByCompanyIsNullAndCompanyName(companyName: String): List<JobPostingJpaEntity>
 
     fun countByStatus(status: JobPostingStatus): Long

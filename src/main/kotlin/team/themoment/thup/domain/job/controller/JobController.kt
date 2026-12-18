@@ -121,11 +121,12 @@ class JobController(
                 "companyType을 생략하면 GENERAL로 등록합니다. source를 생략하면 교내 공고(INTERNAL)로 등록하며, " +
                 "외부 공고(EXTERNAL)는 sourcePlatform과 externalUrl(http(s), 최대 500자)이 필수입니다. " +
                 "교내 공고로 등록하면 sourcePlatform과 externalUrl은 저장하지 않습니다. " +
-                "companyId를 보내면 등록된 기업과 연결하고, 기업명과 유형은 요청 값 대신 기업 정보를 따릅니다.",
+                "companyId를 보내면 등록된 기업과 연결하고, 기업명과 유형은 요청 값 대신 기업 정보를 따릅니다. " +
+                "companyId를 보내면 companyName은 생략할 수 있고, 둘 다 없으면 400을 반환합니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "등록 성공"),
-        ApiResponse(responseCode = "400", description = "필수값 누락, 외부 공고 플랫폼·원문 링크 누락 또는 지원하지 않는 첨부파일 형식"),
+        ApiResponse(responseCode = "400", description = "필수값 누락(기업 미선택 포함), 외부 공고 플랫폼·원문 링크 누락 또는 지원하지 않는 첨부파일 형식"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         ApiResponse(responseCode = "403", description = "권한 없음"),
         ApiResponse(responseCode = "404", description = "사용자 또는 기업을 찾을 수 없음"),
@@ -134,7 +135,7 @@ class JobController(
     @PostMapping(value = ["/api/admin/jobs"], consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun createJobPosting(
         @AuthenticationPrincipal admin: OAuth2User,
-        @RequestParam companyName: String,
+        @RequestParam(required = false) companyName: String?,
         @RequestParam(required = false) companyType: CompanyType?,
         @RequestParam description: String,
         @RequestParam employmentType: EmploymentType,
@@ -170,6 +171,7 @@ class JobController(
                 "source를 생략하면 출처 정보(sourcePlatform, externalUrl 포함)를 유지하고, " +
                 "source를 보내면 등록과 같은 규칙으로 출처 정보를 교체합니다. " +
                 "companyId를 생략하면 기존 기업 연결을 유지하고, 기업이 연결된 공고의 기업명과 유형은 요청 값 대신 기업 정보를 따릅니다. " +
+                "companyName을 생략하면 기존 기업명을 유지합니다. " +
                 "positionNames를 보내면 포지션 목록을 동기화하고(신규 추가/미포함분 삭제), " +
                 "지원자가 있는 포지션은 삭제하지 않고 409를 반환합니다. " +
                 "첨부파일은 retainedAttachmentIds(유지할 기존 첨부파일 id 목록)와 attachments(새로 추가할 파일)로 수정합니다. " +
@@ -190,7 +192,7 @@ class JobController(
     @PatchMapping(value = ["/api/admin/jobs/{jobId}"], consumes = [MediaType.MULTIPART_FORM_DATA_VALUE])
     fun modifyJobPosting(
         @PathVariable jobId: Long,
-        @RequestParam companyName: String,
+        @RequestParam(required = false) companyName: String?,
         @RequestParam(required = false) companyType: CompanyType?,
         @RequestParam description: String,
         @RequestParam employmentType: EmploymentType,

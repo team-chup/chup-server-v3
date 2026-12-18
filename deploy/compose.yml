@@ -26,6 +26,8 @@ services:
       - DISCORD_CLIENT_JOBS_URL=https://dev-client.chup.site/jobs
       - DISCORD_CLIENT_PROGRAMS_URL=${DISCORD_CLIENT_PROGRAMS_URL:-https://dev-client.chup.site/programs}
       - DEV_TOOLS_ENABLED=true
+      # 기존 공고의 기업 데이터 이전. 이전이 끝난 것을 확인하면 이 줄을 지운다.
+      - JOB_POSTING_COMPANY_MIGRATION_ENABLED=true
     volumes:
       - storage_data:/data/storage
     depends_on:
