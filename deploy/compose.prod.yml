@@ -27,6 +27,8 @@ services:
       - CORS_ALLOWED_ORIGINS=https://client.chup.site,https://admin.chup.site
       - OAUTH_ALLOWED_REDIRECT_ORIGINS=https://client.chup.site,https://admin.chup.site
       - OAUTH_DEFAULT_REDIRECT_ORIGIN=https://client.chup.site
+      # 기존 공고의 기업 데이터 이전. 이전이 끝난 것을 확인하면 이 줄을 지운다.
+      - JOB_POSTING_COMPANY_MIGRATION_ENABLED=true
     mem_limit: 1.5g
     volumes:
       - storage_data:/data/storage
