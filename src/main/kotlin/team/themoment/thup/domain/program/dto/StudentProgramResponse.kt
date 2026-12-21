@@ -11,8 +11,10 @@ data class StudentProgramResponse(
     val title: String,
     val startAt: LocalDateTime,
     val capacity: Int,
+    // 확정된 신청 인원. 대기 신청은 포함하지 않는다
+    val enrolledCount: Int,
     val remainingSeats: Int,
-    // 로그인한 학생의 신청 여부
+    // 로그인한 학생의 신청 여부. 취소한 신청은 신청하지 않은 것으로 본다
     val applied: Boolean,
     val applicationStatus: ProgramApplicationStatus?,
     val status: ProgramStatus,
@@ -38,6 +40,7 @@ data class StudentProgramResponse(
                 title = program.title,
                 startAt = program.startAt,
                 capacity = program.capacity,
+                enrolledCount = program.enrolledCount,
                 remainingSeats = program.remainingSeats,
                 applied = applicationStatus != null,
                 applicationStatus = applicationStatus,
