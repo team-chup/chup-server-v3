@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.dto.ProgramResponse
 import team.themoment.thup.domain.program.dto.StudentProgramResponse
+import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
@@ -34,7 +35,11 @@ class QueryProgramsService(
         val program =
             programRepository.findByIdOrNull(programId)
                 ?: throw ExpectedException("프로그램을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
-        return ProgramResponse.from(program, applications.countByProgramId(programId), attachments.query(programId))
+        return ProgramResponse.from(
+            program,
+            applications.countByProgramIdAndStatusNot(programId, ProgramApplicationStatus.CANCELLED),
+            attachments.query(programId),
+        )
     }
 
     @Transactional(readOnly = true)
@@ -46,7 +51,9 @@ class QueryProgramsService(
             programRepository.findByIdOrNull(programId)?.takeUnless { it.status == ProgramStatus.CANCELLED }
                 ?: throw ExpectedException("프로그램을 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
         val application = applications.findByProgramIdAndUserId(programId, userId)
-        return StudentProgramResponse.from(program, application?.status, attachments.query(programId))
+        // 취소한 신청은 신청하지 않은 것으로 본다
+        val applicationStatus = application?.status?.takeUnless { it == ProgramApplicationStatus.CANCELLED }
+        return StudentProgramResponse.from(program, applicationStatus, attachments.query(programId))
     }
 
     @Transactional(readOnly = true)

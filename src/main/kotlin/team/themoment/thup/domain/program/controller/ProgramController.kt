@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.program.dto.MyProgramApplicationResponse
 import team.themoment.thup.domain.program.dto.ProgramApplicantResponse
 import team.themoment.thup.domain.program.dto.ProgramAttendanceResponse
 import team.themoment.thup.domain.program.dto.ProgramResponse
@@ -35,6 +36,7 @@ import team.themoment.thup.domain.program.service.DeleteProgramService
 import team.themoment.thup.domain.program.service.ExportProgramApplicantsService
 import team.themoment.thup.domain.program.service.ManageProgramApplicantsService
 import team.themoment.thup.domain.program.service.ModifyProgramService
+import team.themoment.thup.domain.program.service.QueryMyProgramApplicationsService
 import team.themoment.thup.domain.program.service.QueryProgramApplicantsService
 import team.themoment.thup.domain.program.service.QueryProgramsService
 import team.themoment.thup.domain.program.service.QueryUpcomingProgramsService
@@ -48,6 +50,7 @@ class ProgramController(
     private val applyProgramService: ApplyProgramService,
     private val cancelProgramApplicationService: CancelProgramApplicationService,
     private val queryProgramsService: QueryProgramsService,
+    private val queryMyProgramApplicationsService: QueryMyProgramApplicationsService,
     private val queryProgramApplicantsService: QueryProgramApplicantsService,
     private val createProgramService: CreateProgramService,
     private val modifyProgramService: ModifyProgramService,
@@ -69,7 +72,28 @@ class ProgramController(
         @AuthenticationPrincipal user: OAuth2User,
     ): List<StudentProgramResponse> = queryUpcomingProgramsService.execute(user)
 
-    @Operation(summary = "프로그램 신청", description = "모집 중인 프로그램에 신청합니다. 선착순은 즉시 확정되고 검토 후 선발은 대기합니다.")
+    @Operation(
+        summary = "내 프로그램 신청 현황",
+        description =
+            "로그인한 학생의 프로그램 신청 내역을 신청일시 내림차순으로 조회합니다. " +
+                "status는 APPLIED(신청완료), WAITLISTED(대기), CONFIRMED(확정), REJECTED(미선발), " +
+                "CANCELLED(취소), ATTENDED(출석), ABSENT(불참) 중 하나입니다.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "200", description = "조회 성공"),
+        ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+    )
+    @GetMapping("/api/programs/me")
+    fun queryMyProgramApplications(
+        @AuthenticationPrincipal user: OAuth2User,
+    ): List<MyProgramApplicationResponse> = queryMyProgramApplicationsService.execute(user)
+
+    @Operation(
+        summary = "프로그램 신청",
+        description =
+            "모집 중인 프로그램에 신청합니다. 선착순은 즉시 확정되고 정원이 차면 대기 신청(WAITLISTED)이 되며, " +
+                "취소자가 생기면 신청 순으로 자동 확정됩니다. 검토 후 선발은 관리자가 선발할 때까지 대기합니다.",
+    )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "신청 성공"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
@@ -82,12 +106,12 @@ class ProgramController(
         @PathVariable programId: Long,
     ): StudentProgramResponse = applyProgramService.execute(user, programId)
 
-    @Operation(summary = "프로그램 신청 취소", description = "교내 취업 프로그램 신청을 취소합니다. 프로그램 시작 전까지만 취소할 수 있습니다.")
+    @Operation(summary = "프로그램 신청 취소", description = "교내 취업 프로그램 신청을 취소합니다. 신청 마감 전까지만 취소할 수 있으며, 확정 신청을 취소하면 대기자가 자동 확정됩니다.")
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "취소 성공"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         ApiResponse(responseCode = "404", description = "프로그램 또는 신청 내역을 찾을 수 없음"),
-        ApiResponse(responseCode = "409", description = "이미 시작한 프로그램"),
+        ApiResponse(responseCode = "409", description = "신청 마감 이후이거나 취소할 수 없는 신청"),
     )
     @DeleteMapping("/api/programs/{programId}/applications")
     fun cancelProgramApplication(

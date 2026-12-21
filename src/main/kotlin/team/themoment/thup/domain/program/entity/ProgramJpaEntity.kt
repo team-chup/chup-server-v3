@@ -101,6 +101,14 @@ class ProgramJpaEntity(
             details.applicationEndAt?.isAfter(now) != false
 
     /**
+     * 신청 취소는 신청 마감 전까지만 가능하다. 마감 일시가 없거나 시작 이후라면 시작 전까지로 본다.
+     */
+    fun allowsCancellationAt(now: LocalDateTime): Boolean {
+        val deadline = details.applicationEndAt?.takeIf { it.isBefore(startAt) } ?: startAt
+        return now.isBefore(deadline)
+    }
+
+    /**
      * 확정된 신청 1건을 정원에 반영한다.
      * 신청, 관리자 직접 추가, 선발 확정처럼 인원을 늘리는 경로가 여럿이라 정원 확인을 여기서 함께 한다.
      */

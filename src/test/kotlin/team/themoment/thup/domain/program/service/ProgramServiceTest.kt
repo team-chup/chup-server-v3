@@ -11,8 +11,10 @@ import io.mockk.runs
 import io.mockk.slot
 import io.mockk.verify
 import org.springframework.context.ApplicationEventPublisher
+import org.springframework.data.domain.Limit
 import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.program.dto.MyProgramApplicationStatus
 import team.themoment.thup.domain.program.dto.ProgramWriteRequest
 import team.themoment.thup.domain.program.entity.ProgramApplicationJpaEntity
 import team.themoment.thup.domain.program.entity.ProgramAttendance
@@ -42,10 +44,10 @@ class ProgramServiceTest :
         val events = mockk<ApplicationEventPublisher>(relaxUnitFun = true)
         val enrollment = ProgramEnrollment(programApplicationRepository)
         val createService = CreateProgramService(programRepository, attachments, events)
-        val modifyService = ModifyProgramService(programRepository, programApplicationRepository, attachments)
+        val modifyService = ModifyProgramService(programRepository, programApplicationRepository, attachments, enrollment)
         val deleteService = DeleteProgramService(programRepository, programApplicationRepository, attachments)
         val applyService = ApplyProgramService(programRepository, enrollment, userRepository)
-        val cancelService = CancelProgramApplicationService(programRepository, programApplicationRepository)
+        val cancelService = CancelProgramApplicationService(programRepository, programApplicationRepository, enrollment)
         val manageService = ManageProgramApplicantsService(programRepository, programApplicationRepository, userRepository, enrollment)
         val queryApplicants = QueryProgramApplicantsService(programRepository, programApplicationRepository)
 
@@ -60,10 +62,13 @@ class ProgramServiceTest :
             }
             every { programApplicationRepository.save(any<ProgramApplicationJpaEntity>()) } answers { firstArg() }
             every { programApplicationRepository.delete(any<ProgramApplicationJpaEntity>()) } just runs
-            every { programApplicationRepository.existsByProgramIdAndUserId(any(), any()) } returns false
+            every { programApplicationRepository.findByProgramIdAndUserId(any(), any()) } returns null
+            every { programApplicationRepository.flush() } just runs
+            every { programApplicationRepository.findAllByProgramIdAndStatusOrderByAppliedAtAscIdAsc(any(), any(), any()) } returns
+                emptyList()
             every { programApplicationRepository.existsByProgramId(any()) } returns false
             every { userRepository.findById(1L) } returns Optional.of(user(id = 1L))
-            every { programApplicationRepository.countByProgramId(any()) } returns 0
+            every { programApplicationRepository.countByProgramIdAndStatusNot(any(), any()) } returns 0
             every { attachments.query(any()) } returns emptyList()
             every { attachments.replace(any(), any(), any()) } returns emptyList()
             every { attachments.removeAll(any()) } just runs
@@ -112,7 +117,7 @@ class ProgramServiceTest :
                 val existing = program(id = 30L, capacity = 20, enrolledCount = 5)
                 every { programRepository.findByIdForUpdate(30L) } returns existing
 
-                every { programApplicationRepository.countByProgramId(30L) } returns 40
+                every { programApplicationRepository.countByProgramIdAndStatusNot(30L, ProgramApplicationStatus.CANCELLED) } returns 40
 
                 val response = modifyService.execute(30L, request.copy(title = "취업 특강", capacity = 30))
 
@@ -233,21 +238,49 @@ class ProgramServiceTest :
 
             it("이미 신청했으면 409를 반환한다") {
                 every { programRepository.findByIdForUpdate(30L) } returns program(id = 30L, startAt = upcoming())
-                every { programApplicationRepository.existsByProgramIdAndUserId(30L, 1L) } returns true
-
-                val exception = shouldThrow<ExpectedException> { applyService.execute(student, 30L) }
-
-                exception.statusCode shouldBe HttpStatus.CONFLICT
-            }
-
-            it("정원이 찼으면 409를 반환하고 저장하지 않는다") {
-                every { programRepository.findByIdForUpdate(30L) } returns
-                    program(id = 30L, startAt = upcoming(), capacity = 10, enrolledCount = 10)
+                every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns
+                    ProgramApplicationJpaEntity(program(id = 30L), user(id = 1L), ProgramApplicationStatus.WAITLISTED)
 
                 val exception = shouldThrow<ExpectedException> { applyService.execute(student, 30L) }
 
                 exception.statusCode shouldBe HttpStatus.CONFLICT
                 verify(exactly = 0) { programApplicationRepository.save(any<ProgramApplicationJpaEntity>()) }
+            }
+
+            it("선착순 정원이 찼으면 대기 신청으로 저장하고 정원은 늘리지 않는다") {
+                val target = program(id = 30L, startAt = upcoming(), capacity = 10, enrolledCount = 10)
+                val saved = slot<ProgramApplicationJpaEntity>()
+                every { programRepository.findByIdForUpdate(30L) } returns target
+                every { programApplicationRepository.save(capture(saved)) } answers { firstArg() }
+
+                val response = applyService.execute(student, 30L)
+
+                response.applied shouldBe true
+                response.applicationStatus shouldBe ProgramApplicationStatus.WAITLISTED
+                response.remainingSeats shouldBe 0
+                target.enrolledCount shouldBe 10
+                saved.captured.status shouldBe ProgramApplicationStatus.WAITLISTED
+            }
+
+            it("검토 후 선발은 정원이 찼으면 409를 반환하고 저장하지 않는다") {
+                every { programRepository.findByIdForUpdate(30L) } returns
+                    program(id = 30L, startAt = upcoming(), capacity = 10, enrolledCount = 10, selectionType = ProgramSelectionType.REVIEW)
+
+                shouldThrow<ExpectedException> { applyService.execute(student, 30L) }.statusCode shouldBe HttpStatus.CONFLICT
+                verify(exactly = 0) { programApplicationRepository.save(any<ProgramApplicationJpaEntity>()) }
+            }
+
+            it("취소했던 신청은 지우고 새로 신청한다") {
+                val target = program(id = 30L, startAt = upcoming(), capacity = 20, enrolledCount = 5)
+                val cancelled = ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.CANCELLED)
+                every { programRepository.findByIdForUpdate(30L) } returns target
+                every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns cancelled
+
+                applyService.execute(student, 30L).applicationStatus shouldBe ProgramApplicationStatus.CONFIRMED
+
+                target.enrolledCount shouldBe 6
+                verify(exactly = 1) { programApplicationRepository.delete(cancelled) }
+                verify(exactly = 1) { programApplicationRepository.flush() }
             }
 
             it("이미 시작한 프로그램이면 409를 반환한다") {
@@ -322,7 +355,7 @@ class ProgramServiceTest :
         describe("프로그램 신청 취소") {
             val upcoming = { LocalDateTime.now(AppTimeZone.KST).plusDays(3) }
 
-            it("신청 내역을 지우고 신청 인원을 1 줄인다") {
+            it("신청 내역을 취소 상태로 남기고 확정 인원을 1 줄인다") {
                 val target = program(id = 30L, startAt = upcoming(), capacity = 20, enrolledCount = 5)
                 val application = ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.CONFIRMED)
                 every { programRepository.findByIdForUpdate(30L) } returns target
@@ -333,19 +366,52 @@ class ProgramServiceTest :
                 target.enrolledCount shouldBe 4
                 response.applied shouldBe false
                 response.applicationStatus shouldBe null
-                verify(exactly = 1) { programApplicationRepository.delete(application) }
+                application.status shouldBe ProgramApplicationStatus.CANCELLED
+                verify(exactly = 0) { programApplicationRepository.delete(any<ProgramApplicationJpaEntity>()) }
             }
 
-            it("대기 신청을 취소하면 확정 인원은 그대로 유지된다") {
-                val target = program(id = 30L, startAt = upcoming(), enrolledCount = 5, selectionType = ProgramSelectionType.REVIEW)
-                val application = ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.PENDING)
+            it("확정 신청을 취소하면 대기자를 신청 순으로 자동 확정한다") {
+                val target = program(id = 30L, startAt = upcoming(), capacity = 2, enrolledCount = 2)
+                val application = ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.CONFIRMED)
+                val waiting = ProgramApplicationJpaEntity(target, user(id = 2L), ProgramApplicationStatus.WAITLISTED)
+                every { programRepository.findByIdForUpdate(30L) } returns target
+                every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns application
+                every {
+                    programApplicationRepository.findAllByProgramIdAndStatusOrderByAppliedAtAscIdAsc(
+                        30L,
+                        ProgramApplicationStatus.WAITLISTED,
+                        Limit.of(1),
+                    )
+                } returns listOf(waiting)
+
+                val response = cancelService.execute(student, 30L)
+
+                waiting.status shouldBe ProgramApplicationStatus.CONFIRMED
+                target.enrolledCount shouldBe 2
+                response.remainingSeats shouldBe 0
+            }
+
+            it("대기자가 없으면 자리가 그대로 비어 있다") {
+                val target = program(id = 30L, startAt = upcoming(), capacity = 2, enrolledCount = 2)
+                val application = ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.CONFIRMED)
                 every { programRepository.findByIdForUpdate(30L) } returns target
                 every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns application
 
-                cancelService.execute(student, 30L)
+                cancelService.execute(student, 30L).remainingSeats shouldBe 1
+            }
 
-                target.enrolledCount shouldBe 5
-                verify(exactly = 1) { programApplicationRepository.delete(application) }
+            it("검토 대기나 대기 신청을 취소하면 확정 인원은 그대로 유지된다") {
+                listOf(ProgramApplicationStatus.PENDING, ProgramApplicationStatus.WAITLISTED).forEach { status ->
+                    val target = program(id = 30L, startAt = upcoming(), enrolledCount = 5)
+                    val application = ProgramApplicationJpaEntity(target, user(id = 1L), status)
+                    every { programRepository.findByIdForUpdate(30L) } returns target
+                    every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns application
+
+                    cancelService.execute(student, 30L)
+
+                    target.enrolledCount shouldBe 5
+                    application.status shouldBe ProgramApplicationStatus.CANCELLED
+                }
             }
 
             it("미선발 신청의 취소를 막고 신청 내역을 보존한다") {
@@ -355,7 +421,7 @@ class ProgramServiceTest :
                 every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns application
 
                 shouldThrow<ExpectedException> { cancelService.execute(student, 30L) }.statusCode shouldBe HttpStatus.CONFLICT
-                verify(exactly = 0) { programApplicationRepository.delete(any<ProgramApplicationJpaEntity>()) }
+                application.status shouldBe ProgramApplicationStatus.REJECTED
             }
 
             it("취소된 프로그램의 신청 기록을 보존한다") {
@@ -363,7 +429,6 @@ class ProgramServiceTest :
                     program(id = 30L, startAt = upcoming(), status = ProgramStatus.CANCELLED)
 
                 shouldThrow<ExpectedException> { cancelService.execute(student, 30L) }.statusCode shouldBe HttpStatus.CONFLICT
-                verify(exactly = 0) { programApplicationRepository.delete(any<ProgramApplicationJpaEntity>()) }
             }
 
             it("신청 내역이 없으면 404를 반환한다") {
@@ -375,6 +440,16 @@ class ProgramServiceTest :
                 exception.statusCode shouldBe HttpStatus.NOT_FOUND
             }
 
+            it("이미 취소한 신청을 다시 취소하면 404를 반환한다") {
+                val target = program(id = 30L, startAt = upcoming(), enrolledCount = 5)
+                every { programRepository.findByIdForUpdate(30L) } returns target
+                every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns
+                    ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.CANCELLED)
+
+                shouldThrow<ExpectedException> { cancelService.execute(student, 30L) }.statusCode shouldBe HttpStatus.NOT_FOUND
+                target.enrolledCount shouldBe 5
+            }
+
             it("이미 시작한 프로그램이면 409를 반환한다") {
                 every { programRepository.findByIdForUpdate(30L) } returns
                     program(id = 30L, startAt = LocalDateTime.now(AppTimeZone.KST).minusMinutes(1))
@@ -382,6 +457,104 @@ class ProgramServiceTest :
                 val exception = shouldThrow<ExpectedException> { cancelService.execute(student, 30L) }
 
                 exception.statusCode shouldBe HttpStatus.CONFLICT
+            }
+
+            it("신청 마감이 지났으면 프로그램 시작 전이어도 409를 반환한다") {
+                val target = program(id = 30L, startAt = upcoming())
+                val closedAt = LocalDateTime.now(AppTimeZone.KST).minusHours(1)
+                target.update(target.title, target.startAt, target.capacity, ProgramDetails(applicationEndAt = closedAt))
+                every { programRepository.findByIdForUpdate(30L) } returns target
+                val application = ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.CONFIRMED)
+                every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns application
+
+                shouldThrow<ExpectedException> { cancelService.execute(student, 30L) }.statusCode shouldBe HttpStatus.CONFLICT
+                application.status shouldBe ProgramApplicationStatus.CONFIRMED
+            }
+
+            it("신청 마감 전이면 취소할 수 있다") {
+                val target = program(id = 30L, startAt = upcoming(), enrolledCount = 1)
+                target.update(target.title, target.startAt, target.capacity, ProgramDetails(applicationEndAt = upcoming().minusDays(1)))
+                every { programRepository.findByIdForUpdate(30L) } returns target
+                val application = ProgramApplicationJpaEntity(target, user(id = 1L), ProgramApplicationStatus.CONFIRMED)
+                every { programApplicationRepository.findByProgramIdAndUserId(30L, 1L) } returns application
+
+                cancelService.execute(student, 30L)
+
+                application.status shouldBe ProgramApplicationStatus.CANCELLED
+            }
+        }
+
+        describe("정원 변경에 따른 대기자 확정") {
+            it("정원을 늘리면 늘어난 자리만큼 대기자를 확정한다") {
+                val target = program(id = 30L, capacity = 2, enrolledCount = 2)
+                val waiting = ProgramApplicationJpaEntity(target, user(id = 2L), ProgramApplicationStatus.WAITLISTED)
+                every { programRepository.findByIdForUpdate(30L) } returns target
+                every {
+                    programApplicationRepository.findAllByProgramIdAndStatusOrderByAppliedAtAscIdAsc(
+                        30L,
+                        ProgramApplicationStatus.WAITLISTED,
+                        Limit.of(1),
+                    )
+                } returns listOf(waiting)
+
+                modifyService.execute(30L, request.copy(capacity = 3))
+
+                waiting.status shouldBe ProgramApplicationStatus.CONFIRMED
+                target.enrolledCount shouldBe 3
+            }
+        }
+
+        describe("내 프로그램 신청 현황") {
+            val queryMine = QueryMyProgramApplicationsService(programApplicationRepository)
+            val target = program(id = 30L, startAt = LocalDateTime.of(2026, 12, 10, 14, 0))
+
+            fun application(
+                status: ProgramApplicationStatus,
+                attendance: ProgramAttendance? = null,
+            ) = ProgramApplicationJpaEntity(target, user(id = 1L), status).also { it.attendance = attendance }
+
+            it("신청 상태와 출석 기록을 학생에게 보이는 상태로 변환한다") {
+                every { programApplicationRepository.findAllWithProgramByUserId(1L) } returns
+                    listOf(
+                        application(ProgramApplicationStatus.PENDING),
+                        application(ProgramApplicationStatus.WAITLISTED),
+                        application(ProgramApplicationStatus.CONFIRMED),
+                        application(ProgramApplicationStatus.REJECTED),
+                        application(ProgramApplicationStatus.CANCELLED),
+                        application(ProgramApplicationStatus.CONFIRMED, ProgramAttendance.PRESENT),
+                        application(ProgramApplicationStatus.CONFIRMED, ProgramAttendance.ABSENT),
+                    )
+
+                queryMine.execute(student).map { it.status } shouldBe
+                    listOf(
+                        MyProgramApplicationStatus.APPLIED,
+                        MyProgramApplicationStatus.WAITLISTED,
+                        MyProgramApplicationStatus.CONFIRMED,
+                        MyProgramApplicationStatus.REJECTED,
+                        MyProgramApplicationStatus.CANCELLED,
+                        MyProgramApplicationStatus.ATTENDED,
+                        MyProgramApplicationStatus.ABSENT,
+                    )
+            }
+
+            it("프로그램명, 일시, 장소를 함께 내려준다") {
+                val withLocation = program(id = 31L, title = "취업 특강", startAt = LocalDateTime.of(2026, 12, 11, 10, 0))
+                withLocation.update("취업 특강", withLocation.startAt, 20, ProgramDetails(location = "본관 강당"))
+                every { programApplicationRepository.findAllWithProgramByUserId(1L) } returns
+                    listOf(ProgramApplicationJpaEntity(withLocation, user(id = 1L), ProgramApplicationStatus.CONFIRMED))
+
+                val response = queryMine.execute(student).single()
+
+                response.programId shouldBe 31L
+                response.title shouldBe "취업 특강"
+                response.startAt shouldBe LocalDateTime.of(2026, 12, 11, 10, 0)
+                response.location shouldBe "본관 강당"
+            }
+
+            it("신청 내역이 없으면 빈 목록을 반환한다") {
+                every { programApplicationRepository.findAllWithProgramByUserId(1L) } returns emptyList()
+
+                queryMine.execute(student) shouldBe emptyList()
             }
         }
     })

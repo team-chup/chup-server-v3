@@ -13,7 +13,6 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
-import org.hibernate.annotations.ColumnDefault
 import org.hibernate.annotations.CreationTimestamp
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.user.entity.UserJpaEntity
@@ -34,9 +33,9 @@ class ProgramApplicationJpaEntity(
     var user: UserJpaEntity,
     status: ProgramApplicationStatus,
 ) {
+    // MySQL enum 컬럼은 ddl-auto: update로 값을 추가할 수 없어, 다른 엔티티처럼 VARCHAR로 둔다
     @Enumerated(EnumType.STRING)
-    @ColumnDefault("'CONFIRMED'")
-    @Column(name = "status", nullable = false, length = 20)
+    @Column(name = "status", nullable = false, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'CONFIRMED'")
     var status: ProgramApplicationStatus = status
         protected set
 
@@ -57,5 +56,10 @@ class ProgramApplicationJpaEntity(
 
     fun recordSelection(status: ProgramApplicationStatus) {
         this.status = status
+    }
+
+    fun cancel() {
+        status = ProgramApplicationStatus.CANCELLED
+        attendance = null
     }
 }
