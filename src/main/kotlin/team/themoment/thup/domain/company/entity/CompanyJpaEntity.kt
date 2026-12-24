@@ -29,7 +29,7 @@ class CompanyJpaEntity(
     var introduction: String? = null,
     @Column(name = "homepage_url", length = 500)
     var homepageUrl: String? = null,
-    // MOU 협약 기간. MOU 기업이 아니거나 아직 입력하지 않았으면 둘 다 null이다
+    // MOU 협약 기간. MOU 기업이 아니면 둘 다 null이다. 필수가 되기 전에 등록한 MOU 기업도 null일 수 있다
     @Column(name = "mou_start")
     var mouStart: LocalDate? = null,
     @Column(name = "mou_end")
