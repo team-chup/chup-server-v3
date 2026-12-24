@@ -171,6 +171,7 @@ class JobController(
                 "source를 생략하면 출처 정보(sourcePlatform, externalUrl 포함)를 유지하고, " +
                 "source를 보내면 등록과 같은 규칙으로 출처 정보를 교체합니다. " +
                 "companyId를 생략하면 기존 기업 연결을 유지하고, 기업이 연결된 공고의 기업명과 유형은 요청 값 대신 기업 정보를 따릅니다. " +
+                "기업이 연결된 공고는 companyName이나 companyType만 보내면 바뀌지 않으므로, 기업을 바꾸려면 companyId를 보내야 합니다. " +
                 "companyName을 생략하면 기존 기업명을 유지합니다. " +
                 "positionNames를 보내면 포지션 목록을 동기화하고(신규 추가/미포함분 삭제), " +
                 "지원자가 있는 포지션은 삭제하지 않고 409를 반환합니다. " +

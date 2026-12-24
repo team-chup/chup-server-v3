@@ -25,7 +25,8 @@ services:
       - DISCORD_ERROR_WEBHOOK_URL=${DISCORD_ERROR_WEBHOOK_URL}
       - DISCORD_CLIENT_JOBS_URL=https://dev-client.chup.site/jobs
       - DEV_TOOLS_ENABLED=true
-      # 기존 공고의 기업 데이터 이전. 이전이 끝난 것을 확인하면 이 줄을 지운다.
+      # 기존 공고의 기업 데이터 이전. 첫 배포에서 이전이 끝난 것을 확인하면 바로 이 줄을 지운다.
+      # 남겨 두면 재기동할 때마다 기업을 선택하지 않은 새 공고도 기업으로 등록되고, 유형이 GENERAL이면 ETC로 바뀐다.
       - JOB_POSTING_COMPANY_MIGRATION_ENABLED=true
     volumes:
       - storage_data:/data/storage
