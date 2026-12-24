@@ -27,5 +27,6 @@ class JobPostingCompanyMigrationRunnerTest :
         it("설정을 켠 환경에서만 이전을 실행한다") {
             isRegistered("job-posting-company-migration.enabled=true") shouldBe true
             isRegistered("job-posting-company-migration.enabled=false") shouldBe false
+            isRegistered() shouldBe false
         }
     })
