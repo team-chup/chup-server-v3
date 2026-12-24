@@ -69,7 +69,7 @@ class ModifyJobPostingServiceTest :
             sourcePlatform: ExternalPlatform? = null,
             externalUrl: String? = null,
             companyId: Long? = null,
-            companyName: String = "더모먼트",
+            companyName: String? = "더모먼트",
         ) = service.execute(
             10L,
             companyName,
@@ -104,6 +104,13 @@ class ModifyJobPostingServiceTest :
 
         it("회사명의 앞뒤 공백을 지운다") {
             modify(companyName = " 새 이름 ").companyName shouldBe "새 이름"
+        }
+
+        it("회사명을 생략하면 기존 회사명을 유지한다") {
+            posting = jobPosting(id = 10L, companyName = "기존 이름")
+            every { jobPostingRepository.findById(10L) } returns Optional.of(posting)
+
+            modify(companyName = null).companyName shouldBe "기존 이름"
         }
 
         describe("기업 유형") {

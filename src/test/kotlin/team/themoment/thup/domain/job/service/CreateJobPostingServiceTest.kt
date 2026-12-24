@@ -57,7 +57,7 @@ class CreateJobPostingServiceTest :
             sourcePlatform: ExternalPlatform? = null,
             externalUrl: String? = null,
             companyId: Long? = null,
-            companyName: String = "입력한 회사명",
+            companyName: String? = "입력한 회사명",
         ) = service.execute(
             admin,
             companyName,
@@ -99,11 +99,18 @@ class CreateJobPostingServiceTest :
         it("기업을 선택하면 기업명과 유형은 기업 정보를 따른다") {
             every { companyRepository.findById(5L) } returns Optional.of(company(id = 5L))
 
-            val response = create(companyId = 5L)
+            val response = create(companyId = 5L, companyName = null)
 
             response.companyName shouldBe "더모먼트"
             response.companyType shouldBe CompanyType.MOU
             response.company?.id shouldBe 5L
+        }
+
+        it("기업을 선택하지 않고 회사명도 없으면 400을 반환하고 공고를 저장하지 않는다") {
+            listOf(null, " ").forEach { name ->
+                shouldThrow<ExpectedException> { create(companyName = name) }.statusCode shouldBe HttpStatus.BAD_REQUEST
+            }
+            verify(exactly = 0) { jobPostingRepository.save(any()) }
         }
 
         it("기업을 선택하지 않아도 이름이 같은 기업이 있으면 연결한다") {
