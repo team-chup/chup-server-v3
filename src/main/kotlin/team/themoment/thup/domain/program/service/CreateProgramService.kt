@@ -26,6 +26,10 @@ class CreateProgramService(
         val input = ProgramInputValidator.validate(request.title, request.startAt, request.capacity)
         val selectionType =
             request.selectionType ?: throw ExpectedException("선발 방식을 선택해야 합니다.", HttpStatus.BAD_REQUEST)
+        // 유형이 없으면 학생용 목록의 유형 필터 어디에도 나오지 않는다
+        if (request.type == null) {
+            throw ExpectedException("프로그램 유형을 선택해야 합니다.", HttpStatus.BAD_REQUEST)
+        }
         val details = request.details(input.startAt)
         if (request.removeAttachmentIds.isNotEmpty()) {
             throw ExpectedException("등록할 때는 첨부파일을 삭제할 수 없습니다.", HttpStatus.BAD_REQUEST)

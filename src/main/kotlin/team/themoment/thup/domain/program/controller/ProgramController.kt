@@ -162,7 +162,8 @@ class ProgramController(
     @Operation(
         summary = "프로그램 등록",
         description =
-            "교내 취업 프로그램을 등록합니다. title, startAt(ISO-8601, KST), capacity(1 이상), selectionType(FIRST_COME/REVIEW)은 필수입니다.",
+            "교내 취업 프로그램을 등록합니다. title, startAt(ISO-8601, KST), capacity(1 이상), selectionType(FIRST_COME/REVIEW), " +
+                "type(LECTURE/MENTORING/MOCK_INTERVIEW/COMPANY_BRIEFING/ETC)은 필수입니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "등록 성공"),
