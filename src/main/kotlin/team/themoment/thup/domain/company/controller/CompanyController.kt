@@ -130,6 +130,7 @@ class CompanyController(
             "기업 정보를 등록합니다. name(최대 100자, 중복 불가)과 type은 필수이고, " +
                 "introduction(최대 2000자)과 homepageUrl(http(s), 최대 500자)은 선택입니다. " +
                 "협약 기간 mouStart와 mouEnd(yyyy-MM-dd)는 type이 MOU이면 필수이고, 다른 유형이면 보낼 수 없습니다. " +
+                "공고 화면에서 기업을 간단 등록할 때도 같은 규칙을 적용합니다. " +
                 "기업이 연결되지 않은 공고 중 기업명이 같은 공고는 이 기업에 자동으로 연결하고, 공고의 기업 유형도 기업 정보를 따릅니다.",
     )
     @ApiResponses(
