@@ -21,6 +21,7 @@ import team.themoment.thup.domain.program.entity.ProgramJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
+import team.themoment.thup.domain.program.entity.constant.ProgramType
 import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
 import team.themoment.thup.domain.user.entity.constant.Role
@@ -51,7 +52,14 @@ class ProgramServiceTest :
 
         val startAt = LocalDateTime.of(2026, 12, 10, 14, 0)
         val student = oAuth2User(1L)
-        val request = ProgramWriteRequest(title = "모의면접", startAt = startAt, capacity = 20, selectionType = ProgramSelectionType.FIRST_COME)
+        val request =
+            ProgramWriteRequest(
+                title = "모의면접",
+                startAt = startAt,
+                capacity = 20,
+                type = ProgramType.MOCK_INTERVIEW,
+                selectionType = ProgramSelectionType.FIRST_COME,
+            )
 
         beforeEach {
             clearAllMocks(answers = false)
@@ -77,6 +85,7 @@ class ProgramServiceTest :
                 response.enrolledCount shouldBe 0
                 response.remainingSeats shouldBe 20
                 response.selectionType shouldBe ProgramSelectionType.REVIEW
+                response.type shouldBe ProgramType.MOCK_INTERVIEW
                 response.status shouldBe ProgramStatus.OPEN
                 verify(exactly = 1) { programRepository.save(any<ProgramJpaEntity>()) }
                 verify(exactly = 1) { events.publishEvent(ProgramCreated(30L, "모의면접", startAt, 20)) }
@@ -104,6 +113,13 @@ class ProgramServiceTest :
                 val exception = shouldThrow<ExpectedException> { createService.execute(request.copy(selectionType = null)) }
 
                 exception.statusCode shouldBe HttpStatus.BAD_REQUEST
+            }
+
+            it("유형이 없으면 400을 반환하고 저장하지 않는다") {
+                val exception = shouldThrow<ExpectedException> { createService.execute(request.copy(type = null)) }
+
+                exception.statusCode shouldBe HttpStatus.BAD_REQUEST
+                verify(exactly = 0) { programRepository.save(any<ProgramJpaEntity>()) }
             }
         }
 

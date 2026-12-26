@@ -12,6 +12,7 @@ import team.themoment.thup.domain.job.entity.constant.EmploymentType
 import team.themoment.thup.domain.job.entity.constant.ExternalPlatform
 import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.entity.constant.JobPostingStatus
+import team.themoment.thup.domain.program.entity.ProgramDetails
 import team.themoment.thup.domain.program.entity.ProgramJpaEntity
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
@@ -96,6 +97,7 @@ fun program(
     enrolledCount: Int = 0,
     selectionType: ProgramSelectionType = ProgramSelectionType.FIRST_COME,
     status: ProgramStatus = ProgramStatus.OPEN,
+    details: ProgramDetails? = null,
 ): ProgramJpaEntity =
     ProgramJpaEntity(
         title = title,
@@ -104,6 +106,7 @@ fun program(
         selectionType = selectionType,
         enrolledCount = enrolledCount,
         status = status,
+        details = details,
     ).withId(id)
 
 fun jobPosition(

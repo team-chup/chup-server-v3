@@ -4,13 +4,14 @@ import org.springframework.http.HttpStatus
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.entity.ProgramDetails
 import team.themoment.thup.domain.program.entity.constant.ProgramSelectionType
+import team.themoment.thup.domain.program.entity.constant.ProgramType
 import java.time.LocalDateTime
 
 data class ProgramWriteRequest(
     val title: String? = null,
     val startAt: LocalDateTime? = null,
     val capacity: Int? = null,
-    val type: String? = null,
+    val type: ProgramType? = null,
     val description: String? = null,
     val speaker: String? = null,
     val relatedCompany: String? = null,
@@ -38,7 +39,7 @@ data class ProgramWriteRequest(
             throw ExpectedException("대상 학년은 1~3학년이어야 합니다.", HttpStatus.BAD_REQUEST)
         }
         return ProgramDetails(
-            type = text(type, previous.type, 50),
+            type = type ?: previous.type,
             description = text(description, previous.description, 4000),
             speaker = text(speaker, previous.speaker, 100),
             relatedCompany = text(relatedCompany, previous.relatedCompany, 100),
