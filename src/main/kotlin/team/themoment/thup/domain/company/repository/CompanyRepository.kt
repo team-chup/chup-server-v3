@@ -9,8 +9,6 @@ import team.themoment.thup.domain.company.entity.CompanyJpaEntity
 import team.themoment.thup.domain.company.entity.constant.CompanyType
 
 interface CompanyRepository : JpaRepository<CompanyJpaEntity, Long> {
-    fun findAllByOrderByNameAsc(): List<CompanyJpaEntity>
-
     fun findAllByNameContainingIgnoreCaseOrderByNameAsc(name: String): List<CompanyJpaEntity>
 
     fun findAllByTypeAndNameContainingIgnoreCaseOrderByNameAsc(

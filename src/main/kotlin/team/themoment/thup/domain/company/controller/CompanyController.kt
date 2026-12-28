@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.multipart.MultipartFile
 import team.themoment.sdk.exception.ExpectedException
+import team.themoment.thup.domain.company.dto.AdminCompanyResponse
 import team.themoment.thup.domain.company.dto.CompanyDetailResponse
 import team.themoment.thup.domain.company.dto.CompanyResponse
 import team.themoment.thup.domain.company.dto.CompanySummaryResponse
@@ -112,17 +113,24 @@ class CompanyController(
 
     @Operation(
         summary = "기업 목록(관리자)",
-        description = "등록된 기업을 기업명 순으로 조회합니다. q를 보내면 기업명으로 검색합니다. 공고 등록·수정에 쓸 companyId를 고를 때 사용합니다.",
+        description =
+            "등록된 기업을 기업명 순으로 조회합니다. type을 생략하면 전체, 보내면 해당 유형의 기업만 조회하고, q를 보내면 기업명으로 검색합니다. " +
+                "기업 관리 화면과 공고 등록·수정에 쓸 companyId를 고를 때 사용합니다. " +
+                "jobCount는 이 기업에 연결된 전체 공고 수(모집중·마감, 교내·외부 포함)이며, 0인 기업만 삭제할 수 있습니다. " +
+                "mouStatus는 한국 날짜 기준 MOU 만료 상태입니다. 만료일이 60일 넘게 남았으면 ACTIVE, " +
+                "60일 이하로 남았으면(만료일 당일 포함) EXPIRING_SOON, 지났으면 EXPIRED이고, 만료일이 없으면 null입니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "조회 성공"),
+        ApiResponse(responseCode = "400", description = "잘못된 기업 유형"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
         ApiResponse(responseCode = "403", description = "권한 없음"),
     )
     @GetMapping("/api/admin/companies")
     fun queryAdminCompanies(
         @RequestParam(required = false) q: String?,
-    ): List<CompanyResponse> = queryAdminCompaniesService.execute(q)
+        @RequestParam(required = false) type: CompanyType?,
+    ): List<AdminCompanyResponse> = queryAdminCompaniesService.execute(q, type)
 
     @Operation(
         summary = "기업 등록",
