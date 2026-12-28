@@ -3,7 +3,11 @@ groups:
   - codex
   - gemini
 
+# 작업 브랜치가 develop이므로 sync PR도 develop으로 보낸다 (기본값은 레포 기본 브랜치 main)
+base_branch: develop
+
 overrides:
+  # Kotlin 프로젝트: Java 아키텍처 스킬 대신 Kotlin·Kotest 스킬 사용
   claude/skills/kotest-guide: true
   claude/skills/kotlin-spring-arch: true
   claude/skills/java-spring-arch: false
@@ -11,16 +15,34 @@ overrides:
   codex/skills/kotlin-spring-arch: true
   codex/skills/java-spring-arch: false
 
+  # the-sdk 1.5 사용 중이므로 1.x 기준 스킬로 고정 (최신 스킬은 2.0 기준)
+  claude/skills/the-sdk: "v1"
+  codex/skills/the-sdk: "v1"
+
+  # 백엔드 전용 레포: 프론트엔드 스킬·에이전트 제외
+  claude/skills/nextjs-fsd-architecture: false
+  claude/skills/tailwind-shadcn: false
+  claude/skills/data-and-forms: false
+  claude/skills/react-conventions: false
+  claude/agents/frontend-convention-validator: false
+  codex/skills/nextjs-fsd-architecture: false
+  codex/skills/tailwind-shadcn: false
+  codex/skills/data-and-forms: false
+  codex/skills/react-conventions: false
+  codex/agents/frontend-convention-validator: false
+
   claude/hooks/dispatcher: true
   claude/settings: true
   claude/hooks/secret-guard: true
   claude/hooks/command-guard: true
   claude/hooks/gradle-test: true
+  claude/hooks/ktlint: true
 
   codex/hooks/dispatcher: true
   codex/hooks-json: true
   codex/hooks/secret-guard: true
   codex/hooks/command-guard: true
   codex/hooks/gradle-test: true
+  codex/hooks/ktlint: true
 
 language: ko
