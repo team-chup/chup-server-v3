@@ -24,19 +24,22 @@ class CompanyServiceTest :
         val createService = CreateCompanyService(companyRepository, jobPostingRepository)
         val modifyService = ModifyCompanyService(companyRepository, jobPostingRepository)
 
+        val start = LocalDate.of(2026, 3, 1)
+        val end = LocalDate.of(2028, 2, 29)
+
         beforeEach {
             clearAllMocks(answers = false)
             every { companyRepository.existsByName(any()) } returns false
             every { companyRepository.existsByNameAndIdNot(any(), any()) } returns false
             every { companyRepository.saveAndFlush(any()) } answers { firstArg() }
-            every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L) }
+            every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L, mouStart = start, mouEnd = end) }
             every { jobPostingRepository.findAllByCompanyId(5L) } returns emptyList()
             every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName(any()) } returns emptyList()
         }
 
         describe("기업 등록") {
             it("앞뒤 공백을 지우고, 비어 있는 선택 값은 null로 저장한다") {
-                val response = createService.execute(" 더모먼트 ", CompanyType.MOU, "  ", "", null, null)
+                val response = createService.execute(" 더모먼트 ", CompanyType.MOU, "  ", "", start, end)
 
                 response.name shouldBe "더모먼트"
                 response.type shouldBe CompanyType.MOU
@@ -46,10 +49,10 @@ class CompanyServiceTest :
 
             it("기업명이나 유형이 없거나, 홈페이지가 http(s) 주소가 아니면 400을 반환한다") {
                 listOf(
-                    { createService.execute(" ", CompanyType.MOU, null, null, null, null) },
+                    { createService.execute(" ", CompanyType.MOU, null, null, start, end) },
                     { createService.execute("더모먼트", null, null, null, null, null) },
-                    { createService.execute("더모먼트", CompanyType.MOU, "가".repeat(2001), null, null, null) },
-                    { createService.execute("더모먼트", CompanyType.MOU, null, "javascript:alert(1)", null, null) },
+                    { createService.execute("더모먼트", CompanyType.MOU, "가".repeat(2001), null, start, end) },
+                    { createService.execute("더모먼트", CompanyType.MOU, null, "javascript:alert(1)", start, end) },
                 ).forEach { create ->
                     shouldThrow<ExpectedException> { create() }.statusCode shouldBe HttpStatus.BAD_REQUEST
                 }
@@ -60,7 +63,7 @@ class CompanyServiceTest :
                 every { companyRepository.existsByName("더모먼트") } returns true
 
                 shouldThrow<ExpectedException> {
-                    createService.execute("더모먼트", CompanyType.MOU, null, null, null, null)
+                    createService.execute("더모먼트", CompanyType.MOU, null, null, start, end)
                 }.statusCode shouldBe HttpStatus.CONFLICT
             }
 
@@ -68,7 +71,7 @@ class CompanyServiceTest :
                 every { companyRepository.saveAndFlush(any()) } throws DataIntegrityViolationException("duplicate")
 
                 shouldThrow<ExpectedException> {
-                    createService.execute("더모먼트", CompanyType.MOU, null, null, null, null)
+                    createService.execute("더모먼트", CompanyType.MOU, null, null, start, end)
                 }.statusCode shouldBe HttpStatus.CONFLICT
             }
 
@@ -76,7 +79,7 @@ class CompanyServiceTest :
                 val posting = jobPosting(companyType = CompanyType.GENERAL)
                 every { jobPostingRepository.findAllByCompanyIsNullAndCompanyName("더모먼트") } returns listOf(posting)
 
-                createService.execute(" 더모먼트 ", CompanyType.MOU, null, null, null, null)
+                createService.execute(" 더모먼트 ", CompanyType.MOU, null, null, start, end)
 
                 posting.company?.name shouldBe "더모먼트"
                 posting.companyType shouldBe CompanyType.MOU
@@ -84,9 +87,6 @@ class CompanyServiceTest :
         }
 
         describe("기업 등록 - 협약 기간") {
-            val start = LocalDate.of(2026, 3, 1)
-            val end = LocalDate.of(2028, 2, 29)
-
             it("MOU 기업은 협약 기간을 저장하고, 시작일과 종료일이 같아도 된다") {
                 val response = createService.execute("더모먼트", CompanyType.MOU, null, null, start, end)
                 response.mouStart shouldBe start
@@ -95,8 +95,9 @@ class CompanyServiceTest :
                 createService.execute("더모먼트", CompanyType.MOU, null, null, start, start).mouEnd shouldBe start
             }
 
-            it("MOU 기업이 아니거나, 한쪽 날짜만 있거나, 종료일이 시작일보다 빠르면 400을 반환한다") {
+            it("MOU 기업이 아닌데 날짜가 있거나, MOU 기업인데 날짜가 빠졌거나, 종료일이 시작일보다 빠르면 400을 반환한다") {
                 listOf(
+                    { createService.execute("더모먼트", CompanyType.MOU, null, null, null, null) },
                     { createService.execute("더모먼트", CompanyType.GENERAL, null, null, start, end) },
                     { createService.execute("더모먼트", CompanyType.MOU, null, null, start, null) },
                     { createService.execute("더모먼트", CompanyType.MOU, null, null, null, end) },
@@ -109,13 +110,6 @@ class CompanyServiceTest :
         }
 
         describe("기업 수정 - 협약 기간") {
-            val start = LocalDate.of(2026, 3, 1)
-            val end = LocalDate.of(2028, 2, 29)
-
-            beforeEach {
-                every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L, mouStart = start, mouEnd = end) }
-            }
-
             it("생략한 날짜는 유지하므로 종료일만 보내 협약을 연장할 수 있다") {
                 val extended = end.plusYears(1)
 
@@ -123,6 +117,27 @@ class CompanyServiceTest :
 
                 response.mouStart shouldBe start
                 response.mouEnd shouldBe extended
+            }
+
+            it("MOU 유형으로 바꿀 때 협약 기간을 보내지 않으면 400을 반환하고, 보내면 저장한다") {
+                every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L, type = CompanyType.GENERAL) }
+
+                shouldThrow<ExpectedException> {
+                    modifyService.execute(5L, null, CompanyType.MOU, null, null, null, null)
+                }.statusCode shouldBe HttpStatus.BAD_REQUEST
+                verify(exactly = 0) { companyRepository.saveAndFlush(any()) }
+
+                modifyService.execute(5L, null, CompanyType.MOU, null, null, start, end).mouEnd shouldBe end
+            }
+
+            it("협약 기간이 비어 있는 기존 MOU 기업은 협약 기간을 함께 보내야 수정할 수 있다") {
+                every { companyRepository.findByIdForUpdate(5L) } answers { company(id = 5L) }
+
+                shouldThrow<ExpectedException> {
+                    modifyService.execute(5L, "새 이름", null, null, null, null, null)
+                }.statusCode shouldBe HttpStatus.BAD_REQUEST
+
+                modifyService.execute(5L, "새 이름", null, null, null, start, end).name shouldBe "새 이름"
             }
 
             it("MOU가 아닌 유형으로 바꾸면 협약 기간을 지운다") {
