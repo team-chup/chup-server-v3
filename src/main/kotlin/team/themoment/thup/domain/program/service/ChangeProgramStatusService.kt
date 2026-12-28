@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import team.themoment.sdk.exception.ExpectedException
 import team.themoment.thup.domain.program.dto.ProgramResponse
+import team.themoment.thup.domain.program.entity.constant.ProgramApplicationStatus
 import team.themoment.thup.domain.program.entity.constant.ProgramStatus
 import team.themoment.thup.domain.program.repository.ProgramApplicationRepository
 import team.themoment.thup.domain.program.repository.ProgramRepository
@@ -34,6 +35,10 @@ class ChangeProgramStatusService(
             }
             program.changeStatus(status)
         }
-        return ProgramResponse.from(program, applications.countByProgramId(programId), attachments.query(programId))
+        return ProgramResponse.from(
+            program,
+            applications.countByProgramIdAndStatusNot(programId, ProgramApplicationStatus.CANCELLED),
+            attachments.query(programId),
+        )
     }
 }

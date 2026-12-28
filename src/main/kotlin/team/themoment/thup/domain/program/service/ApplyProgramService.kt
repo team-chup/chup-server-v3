@@ -52,10 +52,12 @@ class ApplyProgramService(
             throw ExpectedException("현재 신청할 수 없는 프로그램입니다.", HttpStatus.CONFLICT)
         }
 
-        // 선착순은 신청 즉시 확정해 정원에 반영하고, 검토 후 선발은 관리자가 확정할 때까지 대기로 둔다
+        // 선착순은 신청 즉시 확정해 정원에 반영하고, 정원이 차면 대기 신청으로 받는다.
+        // 검토 후 선발은 관리자가 확정할 때까지 검토 대기로 둔다
         val status =
             when (program.selectionType) {
-                ProgramSelectionType.FIRST_COME -> ProgramApplicationStatus.CONFIRMED
+                ProgramSelectionType.FIRST_COME ->
+                    if (program.isFull) ProgramApplicationStatus.WAITLISTED else ProgramApplicationStatus.CONFIRMED
                 ProgramSelectionType.REVIEW -> ProgramApplicationStatus.PENDING
             }
         enrollment.register(program, foundUser, status)

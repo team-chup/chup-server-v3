@@ -27,9 +27,11 @@ class ExportProgramApplicantsService(
             applicants.forEachIndexed { index, applicant ->
                 val selection =
                     when (applicant.status) {
-                        ProgramApplicationStatus.PENDING -> "대기"
+                        ProgramApplicationStatus.PENDING -> "신청완료"
+                        ProgramApplicationStatus.WAITLISTED -> "대기"
                         ProgramApplicationStatus.CONFIRMED -> "확정"
                         ProgramApplicationStatus.REJECTED -> "미선발"
+                        ProgramApplicationStatus.CANCELLED -> "취소"
                     }
                 val attendance =
                     when (applicant.attendance) {
