@@ -42,7 +42,7 @@ class CreateJobPostingService(
     @Transactional
     fun execute(
         admin: OAuth2User,
-        companyName: String,
+        companyName: String?,
         companyType: CompanyType?,
         description: String,
         employmentType: EmploymentType,
@@ -58,12 +58,15 @@ class CreateJobPostingService(
         val resolvedSource =
             JobPostingSourceResolver.resolve(source ?: JobPostingSource.INTERNAL, sourcePlatform, externalUrl)
         validateAttachments(attachments)
+        // 기업을 등록할 때 같은 이름의 공고를 찾아 연결하므로 기업명과 같이 앞뒤 공백을 지운다
+        val trimmedCompanyName = companyName?.trim().orEmpty()
+        if (companyId == null && trimmedCompanyName.isEmpty()) {
+            throw ExpectedException("기업을 선택해야 합니다.", HttpStatus.BAD_REQUEST)
+        }
 
         val createdBy =
             userRepository.findByIdOrNull(admin.userId)
                 ?: throw ExpectedException("사용자를 찾을 수 없습니다.", HttpStatus.NOT_FOUND)
-        // 기업을 등록할 때 같은 이름의 공고를 찾아 연결하므로 기업명과 같이 앞뒤 공백을 지운다
-        val trimmedCompanyName = companyName.trim()
         // companyId를 생략해도 이름이 같은 기업이 있으면 연결한다. 기업을 등록할 때 공고를 연결하는 규칙과 같다
         val company =
             if (companyId == null) {

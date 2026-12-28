@@ -48,6 +48,10 @@ dev-tools:
   # 개발 환경 전용 유틸리티(역할 강제 전환 등) 노출 여부. 상용에는 절대 true로 두지 않는다.
   enabled: ${DEV_TOOLS_ENABLED:false}
 
+job-posting-company-migration:
+  # 기업이 연결되지 않은 기존 공고를 기동 직후 기업 데이터로 옮길지 여부. 이전이 끝난 환경에서는 끈다.
+  enabled: ${JOB_POSTING_COMPANY_MIGRATION_ENABLED:false}
+
 mail:
   api-key: ${RESEND_API_KEY:}
   from-address: ${MAIL_FROM_ADDRESS:onboarding@resend.dev}
