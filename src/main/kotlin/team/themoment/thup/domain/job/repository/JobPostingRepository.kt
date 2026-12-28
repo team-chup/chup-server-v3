@@ -22,6 +22,8 @@ interface JobPostingRepository : JpaRepository<JobPostingJpaEntity, Long> {
 
     fun findAllByCompanyId(companyId: Long): List<JobPostingJpaEntity>
 
+    fun existsByCompanyId(companyId: Long): Boolean
+
     fun findAllByCompanyIdAndStatusOrderByRecruitEndAscIdAsc(
         companyId: Long,
         status: JobPostingStatus,
@@ -51,6 +53,12 @@ interface JobPostingRepository : JpaRepository<JobPostingJpaEntity, Long> {
     fun countByStatusGroupByCompany(
         @Param("status") status: JobPostingStatus,
     ): List<CompanyJobCount>
+
+    @Query(
+        "select jp.company.id as companyId, count(jp) as jobCount from JobPostingJpaEntity jp " +
+            "where jp.company is not null group by jp.company.id",
+    )
+    fun countGroupByCompany(): List<CompanyJobCount>
 
     interface CompanyJobCount {
         val companyId: Long

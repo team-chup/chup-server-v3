@@ -11,6 +11,7 @@ import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import org.hibernate.annotations.CreationTimestamp
 import team.themoment.thup.domain.company.entity.constant.CompanyType
+import team.themoment.thup.domain.company.entity.constant.MouStatus
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -82,5 +83,20 @@ class CompanyJpaEntity(
         this.homepageUrl = homepageUrl
         this.mouStart = mouStart
         this.mouEnd = mouEnd
+    }
+
+    /** 만료일이 없으면(MOU 기업이 아니거나 협약 기간을 입력하지 않은 기업) null을 반환한다. */
+    fun mouStatusAt(today: LocalDate): MouStatus? {
+        val end = mouEnd ?: return null
+        return when {
+            end.isBefore(today) -> MouStatus.EXPIRED
+            end.isAfter(today.plusDays(MOU_EXPIRING_SOON_DAYS)) -> MouStatus.ACTIVE
+            else -> MouStatus.EXPIRING_SOON
+        }
+    }
+
+    companion object {
+        // 만료 전에 기업 협의와 학교 결재를 거쳐 갱신을 마칠 수 있도록 두 달 전부터 표시한다
+        private const val MOU_EXPIRING_SOON_DAYS = 60L
     }
 }
