@@ -26,6 +26,7 @@ import team.themoment.thup.domain.company.dto.CompanySummaryResponse
 import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.service.CreateCompanyService
 import team.themoment.thup.domain.company.service.DeleteCompanyLogoService
+import team.themoment.thup.domain.company.service.DeleteCompanyService
 import team.themoment.thup.domain.company.service.ModifyCompanyLogoService
 import team.themoment.thup.domain.company.service.ModifyCompanyService
 import team.themoment.thup.domain.company.service.QueryAdminCompaniesService
@@ -44,6 +45,7 @@ class CompanyController(
     private val queryAdminCompaniesService: QueryAdminCompaniesService,
     private val createCompanyService: CreateCompanyService,
     private val modifyCompanyService: ModifyCompanyService,
+    private val deleteCompanyService: DeleteCompanyService,
     private val modifyCompanyLogoService: ModifyCompanyLogoService,
     private val deleteCompanyLogoService: DeleteCompanyLogoService,
 ) {
@@ -191,6 +193,22 @@ class CompanyController(
             request.mouStart,
             request.mouEnd,
         )
+
+    @Operation(
+        summary = "기업 삭제",
+        description = "기업과 로고를 삭제합니다. 마감된 공고를 포함해 연결된 공고가 하나라도 있으면 삭제할 수 없습니다.",
+    )
+    @ApiResponses(
+        ApiResponse(responseCode = "204", description = "삭제 성공"),
+        ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
+        ApiResponse(responseCode = "403", description = "권한 없음"),
+        ApiResponse(responseCode = "404", description = "기업을 찾을 수 없음"),
+        ApiResponse(responseCode = "409", description = "공고가 연결된 기업"),
+    )
+    @DeleteMapping("/api/admin/companies/{companyId}")
+    fun deleteCompany(
+        @PathVariable companyId: Long,
+    ) = deleteCompanyService.execute(companyId)
 
     @Operation(
         summary = "기업 로고 등록·교체",
