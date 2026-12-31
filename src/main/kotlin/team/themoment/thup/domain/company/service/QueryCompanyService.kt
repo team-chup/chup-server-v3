@@ -27,14 +27,17 @@ class QueryCompanyService(
 
         // 모집중은 마감이 가까운 공고부터 전부, 마감은 계속 쌓이므로 마감일이 최근인 공고부터 일부만 보여준다
         val recruiting =
-            jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndAscIdAsc(companyId, JobPostingStatus.RECRUITING)
+            jobPostingRepository.findAllByCompanyIdAndStatusAndVisibleTrueOrderByRecruitEndAscIdAsc(
+                companyId,
+                JobPostingStatus.RECRUITING,
+            )
         val closed =
-            jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(
+            jobPostingRepository.findAllByCompanyIdAndStatusAndVisibleTrueOrderByRecruitEndDescIdDesc(
                 companyId,
                 JobPostingStatus.CLOSED,
                 Limit.of(CLOSED_JOB_LIMIT),
             )
-        val closedJobCount = jobPostingRepository.countByCompanyIdAndStatus(companyId, JobPostingStatus.CLOSED)
+        val closedJobCount = jobPostingRepository.countByCompanyIdAndStatusAndVisibleTrue(companyId, JobPostingStatus.CLOSED)
 
         val positionsByJobId =
             jobPositionRepository

@@ -41,11 +41,12 @@ class QueryStudentDashboardServiceTest :
 
         beforeEach {
             clearAllMocks(answers = false)
-            every { jobPostingRepository.countByStatus(JobPostingStatus.RECRUITING) } returns 0L
+            every { jobPostingRepository.countByStatusAndVisibleTrue(JobPostingStatus.RECRUITING) } returns 0L
             every { applicationRepository.countByUserId(1L) } returns 0L
             every { applicationRepository.countByUserIdAndStatus(1L, ApplicationStatus.PASSED) } returns 0L
             every { applicationRepository.findJobPostingIdsByUserId(1L) } returns emptyList()
-            every { jobPostingRepository.findAllByStatusOrderByRecruitEndAsc(JobPostingStatus.RECRUITING) } returns emptyList()
+            every { jobPostingRepository.findAllByStatusAndVisibleTrueOrderByRecruitEndAsc(JobPostingStatus.RECRUITING) } returns
+                emptyList()
             every { programRepository.findAllByStatusAndStartAtGreaterThanEqualOrderByStartAtAsc(ProgramStatus.OPEN, any(), any()) } returns
                 emptyList()
             every { programApplicationRepository.findAllByUserIdAndProgramIdIn(1L, any()) } returns emptyList()
@@ -56,7 +57,7 @@ class QueryStudentDashboardServiceTest :
                 val today = LocalDate.now(AppTimeZone.KST)
                 val mou = jobPosting(id = 10L, recruitEnd = today.plusDays(2), companyType = CompanyType.MOU)
                 val general = jobPosting(id = 11L, recruitEnd = today.plusDays(5))
-                every { jobPostingRepository.findAllByStatusOrderByRecruitEndAsc(JobPostingStatus.RECRUITING) } returns
+                every { jobPostingRepository.findAllByStatusAndVisibleTrueOrderByRecruitEndAsc(JobPostingStatus.RECRUITING) } returns
                     listOf(mou, general)
 
                 val recommended = service.execute(user).recommendedJobs

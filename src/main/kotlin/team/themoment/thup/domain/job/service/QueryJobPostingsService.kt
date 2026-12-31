@@ -26,7 +26,7 @@ class QueryJobPostingsService(
         companyTypes: List<CompanyType>?,
         source: JobPostingSource?,
     ): List<JobPostingSummaryResponse> {
-        val jobPostings = jobPostingRepository.findAllByStatus(JobPostingStatus.RECRUITING)
+        val jobPostings = jobPostingRepository.findAllByStatusAndVisibleTrue(JobPostingStatus.RECRUITING)
 
         val positionsByJobId =
             jobPositionRepository

@@ -36,12 +36,16 @@ class QueryCompanyServiceTest :
             every { companyRepository.findById(5L) } returns
                 Optional.of(company(id = 5L, mouStart = mouStart, mouEnd = mouEnd))
             every {
-                jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndAscIdAsc(5L, JobPostingStatus.RECRUITING)
+                jobPostingRepository.findAllByCompanyIdAndStatusAndVisibleTrueOrderByRecruitEndAscIdAsc(5L, JobPostingStatus.RECRUITING)
             } returns emptyList()
             every {
-                jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(5L, JobPostingStatus.CLOSED, any())
+                jobPostingRepository.findAllByCompanyIdAndStatusAndVisibleTrueOrderByRecruitEndDescIdDesc(
+                    5L,
+                    JobPostingStatus.CLOSED,
+                    any(),
+                )
             } returns emptyList()
-            every { jobPostingRepository.countByCompanyIdAndStatus(5L, JobPostingStatus.CLOSED) } returns 0L
+            every { jobPostingRepository.countByCompanyIdAndStatusAndVisibleTrue(5L, JobPostingStatus.CLOSED) } returns 0L
             every { jobPositionRepository.findAllByJobPostingIdIn(any()) } returns emptyList()
         }
 
@@ -71,12 +75,16 @@ class QueryCompanyServiceTest :
                         source = JobPostingSource.EXTERNAL,
                     )
                 every {
-                    jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndAscIdAsc(5L, JobPostingStatus.RECRUITING)
+                    jobPostingRepository.findAllByCompanyIdAndStatusAndVisibleTrueOrderByRecruitEndAscIdAsc(5L, JobPostingStatus.RECRUITING)
                 } returns listOf(sooner, later)
                 every {
-                    jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(5L, JobPostingStatus.CLOSED, any())
+                    jobPostingRepository.findAllByCompanyIdAndStatusAndVisibleTrueOrderByRecruitEndDescIdDesc(
+                        5L,
+                        JobPostingStatus.CLOSED,
+                        any(),
+                    )
                 } returns listOf(recentClosed, oldClosed)
-                every { jobPostingRepository.countByCompanyIdAndStatus(5L, JobPostingStatus.CLOSED) } returns 2L
+                every { jobPostingRepository.countByCompanyIdAndStatusAndVisibleTrue(5L, JobPostingStatus.CLOSED) } returns 2L
                 every { jobPositionRepository.findAllByJobPostingIdIn(listOf(2L, 1L, 4L, 3L)) } returns
                     listOf(jobPosition(100L, sooner, "백엔드"), jobPosition(101L, oldClosed, "프론트엔드"))
 
@@ -99,9 +107,13 @@ class QueryCompanyServiceTest :
                 val closed =
                     (1L..10L).map { jobPosting(id = it, recruitEnd = today.minusDays(it), status = JobPostingStatus.CLOSED) }
                 every {
-                    jobPostingRepository.findAllByCompanyIdAndStatusOrderByRecruitEndDescIdDesc(5L, JobPostingStatus.CLOSED, Limit.of(10))
+                    jobPostingRepository.findAllByCompanyIdAndStatusAndVisibleTrueOrderByRecruitEndDescIdDesc(
+                        5L,
+                        JobPostingStatus.CLOSED,
+                        Limit.of(10),
+                    )
                 } returns closed
-                every { jobPostingRepository.countByCompanyIdAndStatus(5L, JobPostingStatus.CLOSED) } returns 25L
+                every { jobPostingRepository.countByCompanyIdAndStatusAndVisibleTrue(5L, JobPostingStatus.CLOSED) } returns 25L
 
                 val response = service.execute(5L)
 

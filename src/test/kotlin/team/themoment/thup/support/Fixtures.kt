@@ -6,6 +6,8 @@ import org.springframework.security.oauth2.core.user.OAuth2User
 import org.springframework.test.util.ReflectionTestUtils
 import team.themoment.thup.domain.company.entity.CompanyJpaEntity
 import team.themoment.thup.domain.company.entity.constant.CompanyType
+import team.themoment.thup.domain.externaljob.client.ExternalJob
+import team.themoment.thup.domain.externaljob.entity.ExternalJobSettingJpaEntity
 import team.themoment.thup.domain.job.entity.JobPositionJpaEntity
 import team.themoment.thup.domain.job.entity.JobPostingJpaEntity
 import team.themoment.thup.domain.job.entity.constant.EmploymentType
@@ -24,9 +26,13 @@ import java.time.LocalDateTime
 /** id는 DB가 채우는 값이라 setter가 막혀 있으므로 테스트에서만 리플렉션으로 주입한다. */
 fun <T : Any> T.withId(id: Long): T = apply { ReflectionTestUtils.setField(this, "id", id) }
 
-fun oAuth2User(id: Long): OAuth2User =
+fun oAuth2User(
+    id: Long,
+    role: Role = Role.STUDENT,
+): OAuth2User =
     mockk {
         every { getAttribute<Any>("id") } returns id
+        every { authorities } returns listOf(role)
     }
 
 fun user(
@@ -54,6 +60,7 @@ fun jobPosting(
     source: JobPostingSource = JobPostingSource.INTERNAL,
     collectedAt: LocalDate? = null,
     company: CompanyJpaEntity? = null,
+    externalId: String? = null,
 ): JobPostingJpaEntity =
     JobPostingJpaEntity(
         createdBy = user(id = 99L, role = Role.ADMIN),
@@ -69,7 +76,46 @@ fun jobPosting(
         externalUrl = if (source == JobPostingSource.EXTERNAL) "https://www.wanted.co.kr/wd/1" else null,
         collectedAt = collectedAt,
         company = company,
+        externalId = externalId,
     ).withId(id)
+
+fun externalJob(
+    externalId: String = "100",
+    title: String = "백엔드 개발자 채용",
+    companyName: String = "(주)더모먼트",
+    employmentType: EmploymentType? = EmploymentType.FULL_TIME,
+    positionNames: List<String> = listOf("백엔드"),
+    recruitEnd: LocalDate = LocalDate.of(2026, 12, 31),
+    active: Boolean = true,
+    entryLevel: Boolean = true,
+): ExternalJob =
+    ExternalJob(
+        externalId = externalId,
+        url = "https://www.saramin.co.kr/zf_user/jobs/relay/view?rec_idx=$externalId",
+        title = title,
+        companyName = companyName,
+        description = title,
+        employmentType = employmentType,
+        positionNames = positionNames,
+        recruitStart = LocalDate.of(2026, 12, 1),
+        recruitEnd = recruitEnd,
+        active = active,
+        entryLevel = entryLevel,
+    )
+
+fun externalJobSetting(
+    enabled: Boolean = true,
+    keywords: List<String> = listOf("백엔드"),
+    entryLevel: Boolean = false,
+    intern: Boolean = false,
+    intervalHours: Int = 24,
+    notifyDiscord: Boolean = false,
+): ExternalJobSettingJpaEntity {
+    val admin = user(id = 99L, role = Role.ADMIN)
+    return ExternalJobSettingJpaEntity(platform = ExternalPlatform.SARAMIN, updatedBy = admin)
+        .apply { update(admin, enabled, keywords, emptyList(), emptyList(), entryLevel, intern, intervalHours, notifyDiscord) }
+        .withId(1L)
+}
 
 fun company(
     id: Long = 5L,
