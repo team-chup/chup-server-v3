@@ -33,14 +33,14 @@ class QueryStudentDashboardService(
         val now = LocalDateTime.now(AppTimeZone.KST)
         val today = now.toLocalDate()
 
-        val openJobs = jobPostingRepository.countByStatus(JobPostingStatus.RECRUITING)
+        val openJobs = jobPostingRepository.countByStatusAndVisibleTrue(JobPostingStatus.RECRUITING)
         val myApplications = applicationRepository.countByUserId(userId)
         val passed = applicationRepository.countByUserIdAndStatus(userId, ApplicationStatus.PASSED)
 
         val appliedJobPostingIds = applicationRepository.findJobPostingIdsByUserId(userId).toSet()
         val recommendedJobs =
             jobPostingRepository
-                .findAllByStatusOrderByRecruitEndAsc(JobPostingStatus.RECRUITING)
+                .findAllByStatusAndVisibleTrueOrderByRecruitEndAsc(JobPostingStatus.RECRUITING)
                 .asSequence()
                 .filter { it.id !in appliedJobPostingIds }
                 .take(RECOMMENDED_JOB_LIMIT)

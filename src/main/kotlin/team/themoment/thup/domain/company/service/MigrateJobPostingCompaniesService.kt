@@ -25,7 +25,8 @@ class MigrateJobPostingCompaniesService(
         val postingsByName =
             jobPostingRepository
                 .findAllByCompanyIsNull()
-                .filter { it.companyName.isNotBlank() }
+                // 자동 수집한 외부 공고의 기업까지 등록하면 학교와 무관한 기업이 기업 목록에 쌓이므로 제외한다
+                .filter { it.externalId == null && it.companyName.isNotBlank() }
                 .groupBy { it.companyName.trim().lowercase() }
 
         postingsByName.values.forEach { group ->

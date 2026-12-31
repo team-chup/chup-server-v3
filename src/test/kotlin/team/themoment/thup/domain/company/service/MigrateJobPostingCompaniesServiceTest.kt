@@ -10,6 +10,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import team.themoment.thup.domain.company.entity.constant.CompanyType
 import team.themoment.thup.domain.company.repository.CompanyRepository
+import team.themoment.thup.domain.job.entity.constant.JobPostingSource
 import team.themoment.thup.domain.job.repository.JobPostingRepository
 import team.themoment.thup.support.company
 import team.themoment.thup.support.jobPosting
@@ -55,6 +56,15 @@ class MigrateJobPostingCompaniesServiceTest :
             service.execute().createdMouCompanyNames shouldContainExactly listOf("더모먼트")
 
             verify(exactly = 1) { companyRepository.save(match { it.type == CompanyType.MOU }) }
+        }
+
+        it("자동 수집한 외부 공고는 기업으로 등록하지 않는다") {
+            every { jobPostingRepository.findAllByCompanyIsNull() } returns
+                listOf(jobPosting(source = JobPostingSource.EXTERNAL, externalId = "100"))
+
+            service.execute().linkedPostingCount shouldBe 0
+
+            verify(exactly = 0) { companyRepository.save(any()) }
         }
 
         it("이름이 같은 기업이 이미 있으면 새로 등록하지 않고 연결하며 유형은 기업 정보를 따른다") {

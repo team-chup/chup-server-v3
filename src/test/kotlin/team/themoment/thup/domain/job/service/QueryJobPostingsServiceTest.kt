@@ -44,7 +44,7 @@ class QueryJobPostingsServiceTest :
                 companyType = CompanyType.MOU,
             )
 
-        every { jobPostingRepository.findAllByStatus(JobPostingStatus.RECRUITING) } returns listOf(later, sooner, mou)
+        every { jobPostingRepository.findAllByStatusAndVisibleTrue(JobPostingStatus.RECRUITING) } returns listOf(later, sooner, mou)
         every { jobPositionRepository.findAllByJobPostingIdIn(listOf(1L, 2L, 3L)) } returns
             listOf(
                 jobPosition(11L, later, "Backend"),

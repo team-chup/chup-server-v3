@@ -24,9 +24,13 @@ import java.time.LocalDateTime
 /** id는 DB가 채우는 값이라 setter가 막혀 있으므로 테스트에서만 리플렉션으로 주입한다. */
 fun <T : Any> T.withId(id: Long): T = apply { ReflectionTestUtils.setField(this, "id", id) }
 
-fun oAuth2User(id: Long): OAuth2User =
+fun oAuth2User(
+    id: Long,
+    role: Role = Role.STUDENT,
+): OAuth2User =
     mockk {
         every { getAttribute<Any>("id") } returns id
+        every { authorities } returns listOf(role)
     }
 
 fun user(
@@ -54,6 +58,7 @@ fun jobPosting(
     source: JobPostingSource = JobPostingSource.INTERNAL,
     collectedAt: LocalDate? = null,
     company: CompanyJpaEntity? = null,
+    externalId: String? = null,
 ): JobPostingJpaEntity =
     JobPostingJpaEntity(
         createdBy = user(id = 99L, role = Role.ADMIN),
@@ -69,6 +74,7 @@ fun jobPosting(
         externalUrl = if (source == JobPostingSource.EXTERNAL) "https://www.wanted.co.kr/wd/1" else null,
         collectedAt = collectedAt,
         company = company,
+        externalId = externalId,
     ).withId(id)
 
 fun company(

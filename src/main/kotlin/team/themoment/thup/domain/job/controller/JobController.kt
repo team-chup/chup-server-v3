@@ -76,17 +76,19 @@ class JobController(
             "채용 공고 상세 정보를 조회합니다. 포지션 목록(id, name)과 첨부파일 목록(id, fileName)을 함께 반환합니다. " +
                 "company는 연결된 기업 정보(id, introduction, homepageUrl)이며 연결된 기업이 없으면 null입니다. " +
                 "외부 공고(source=EXTERNAL)는 서비스 안에서 지원할 수 없으므로 externalUrl로 이동하고, " +
-                "sourcePlatform(출처)과 collectedAt(수집일)을 표시합니다. 교내 공고는 세 값이 모두 null입니다.",
+                "sourcePlatform(출처)과 collectedAt(수집일)을 표시합니다. 교내 공고는 세 값이 모두 null입니다. " +
+                "관리자가 숨긴 외부 공고는 관리자만 조회할 수 있고, 학생에게는 404를 반환합니다.",
     )
     @ApiResponses(
         ApiResponse(responseCode = "200", description = "조회 성공"),
         ApiResponse(responseCode = "401", description = "인증되지 않은 사용자"),
-        ApiResponse(responseCode = "404", description = "공고를 찾을 수 없음"),
+        ApiResponse(responseCode = "404", description = "공고를 찾을 수 없거나 숨긴 공고"),
     )
     @GetMapping("/api/jobs/{jobId}")
     fun queryJobPosting(
+        @AuthenticationPrincipal user: OAuth2User,
         @PathVariable jobId: Long,
-    ): JobPostingDetailResponse = queryJobPostingService.execute(jobId)
+    ): JobPostingDetailResponse = queryJobPostingService.execute(user, jobId)
 
     @Operation(summary = "공고 첨부파일 다운로드", description = "채용 공고에 첨부된 파일을 다운로드합니다.")
     @ApiResponses(
